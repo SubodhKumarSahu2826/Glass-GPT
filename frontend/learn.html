@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glass-GPT · Learn</title>
+  <meta name="description" content="Learn how Glass-GPT generates text, one simple step at a time.">
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/learn.js"></script>
+</head>
+<body>
+  <!-- ======================= NAV ======================= -->
+  <header class="nav">
+    <a class="brand" href="/">
+      <img class="brand-logo" src="img/logo.svg" alt="Glass-GPT logo" width="32" height="32">
+      <span>Glass<span class="brand-accent">-GPT</span></span>
+    </a>
+    <div class="nav-actions">
+      <span id="status" class="status status--loading" role="status">
+        <span class="status-dot"></span><span id="status-text">Connecting</span>
+      </span>
+      <a class="link-btn" href="/">Studio</a>
+      <a class="link-btn" href="architecture.html">Architecture</a>
+      <a class="link-btn is-active" href="learn.html" aria-current="page">Learn</a>
+      <button id="theme-btn" class="link-btn" type="button" aria-label="Switch light / dark theme">Theme</button>
+    </div>
+  </header>
+
+  <main class="learn">
+    <!-- ======================= LESSON MENU ======================= -->
+    <nav class="lesson-menu" aria-label="Lessons">
+      <p class="label">Learn</p>
+      <a href="#tokens"      data-lesson="tokens"><span>1</span> Tokenization</a>
+      <a href="#embeddings"  data-lesson="embeddings"><span>2</span> Embeddings</a>
+      <a href="#position"    data-lesson="position"><span>3</span> Word order</a>
+      <p class="menu-group">Inside the transformer</p>
+      <a href="#transformer" data-lesson="transformer"><span>4</span> The block</a>
+      <a href="#normalize"   data-lesson="normalize" class="sub"><span>5</span> Normalize</a>
+      <p class="menu-sub"><span>6</span> Attention</p>
+      <a href="#qkv"         data-lesson="qkv" class="sub2"><span>6.1</span> Query, Key, Value</a>
+      <a href="#attention"   data-lesson="attention" class="sub2"><span>6.2</span> How attention works</a>
+      <a href="#mlp"         data-lesson="mlp" class="sub"><span>7</span> Feed-forward + GELU</a>
+      <a href="#shortcut"    data-lesson="shortcut" class="sub"><span>8</span> Shortcut + 12 blocks</a>
+      <p class="menu-group">Output</p>
+      <a href="#predict"     data-lesson="predict"><span>9</span> Picking the next word</a>
+      <a href="#generate"    data-lesson="generate"><span>10</span> Text generation</a>
+      <p class="menu-group">Training</p>
+      <a href="#training"    data-lesson="training"><span>11</span> How Glass-GPT learned</a>
+    </nav>
+
+    <div class="lessons">
+      <!-- ======================= 1. TOKENIZATION ======================= -->
+      <section class="lesson" id="lesson-tokens" data-lesson="tokens" hidden>
+        <p class="lesson-step">Lesson 1 of 11</p>
+        <h1>Tokenization</h1>
+        <p class="lesson-lead">A computer can't read letters. So the first thing Glass-GPT does is
+          <b>cut your text into small pieces called tokens</b>, and give each piece a number.</p>
+
+        <div class="stage">
+          <div class="stage-row"><span class="stage-label">Your text</span>
+            <div id="tok-text" class="tok-text"></div></div>
+          <div class="stage-arrow">↓ cut into tokens</div>
+          <div class="stage-row"><span class="stage-label">Tokens</span>
+            <div id="tok-pieces" class="tok-pieces"></div></div>
+          <div class="stage-arrow">↓ look up each token's number</div>
+          <div class="stage-row"><span class="stage-label">Numbers</span>
+            <div id="tok-ids" class="tok-pieces"></div></div>
+        </div>
+
+        <div class="try-row">
+          <input id="tok-input" type="text" maxlength="200" value="Glass-GPT understands tokenization" aria-label="Sentence to tokenize">
+          <button id="tok-play" class="btn btn--primary" type="button">Split it</button>
+        </div>
+
+        <ul class="facts">
+          <li>Common words are <b>one token</b> (<code>the</code>, <code>France</code>). Rare words are cut into <b>pieces</b> (<code>token</code> + <code>ization</code>).</li>
+          <li>The space before a word belongs to the token. Here it's shown as <code>·</code>.</li>
+          <li>Glass-GPT knows <b>50,257</b> different tokens. Each has a fixed number (its <i>id</i>).</li>
+        </ul>
+        <h2 class="lesson-h2">GPT-2's vocabulary: 50,257 tokens</h2>
+        <p>Glass-GPT doesn't invent its own tokens. It uses the <b>same vocabulary as GPT-2</b>, a fixed list
+          of <b>50,257 tokens</b>, each with its own number (id) from 0 to 50,256. Some real entries:</p>
+        <div class="stage">
+          <table class="vocab-table">
+            <thead><tr><th>Id</th><th>Token</th><th>Note</th></tr></thead>
+            <tbody>
+              <tr><td>0</td><td><code>!</code></td><td>the first token in the list</td></tr>
+              <tr><td>13</td><td><code>.</code></td><td>full stop</td></tr>
+              <tr><td>262</td><td><code>·the</code></td><td>"the" with a space before it, one of the most common tokens</td></tr>
+              <tr><td>464</td><td><code>The</code></td><td>capital "The" at the start of a sentence is a different token</td></tr>
+              <tr><td>4881</td><td><code>·France</code></td><td></td></tr>
+              <tr><td>6342</td><td><code>·Paris</code></td><td></td></tr>
+              <tr><td>23748</td><td><code>·hello</code></td><td>with a space before it…</td></tr>
+              <tr><td>31373</td><td><code>hello</code></td><td>…and without: two different tokens</td></tr>
+              <tr><td>50256</td><td><code>&lt;|endoftext|&gt;</code></td><td>the last one: a special "end of text" token</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="lesson-h2">How Glass-GPT gets the tokenizer</h2>
+        <p>The tokenizer is <b>imported, not written by us</b>. It comes in two parts: the vocabulary
+          <b>files</b> from OpenAI's GPT-2, and the <b>code</b> that uses them, from the Hugging Face
+          <code>transformers</code> library.</p>
+        <div class="stage">
+          <div class="vocab-flow">
+            <div class="vocab-box"><b>Hugging Face</b><span>model page <code>openai-community/gpt2</code></span></div>
+            <span class="qkv-arrow">→</span>
+            <div class="vocab-box"><b>Downloaded once</b><span><code>backend/models/gpt2-124m/</code></span></div>
+            <span class="qkv-arrow">→</span>
+            <div class="vocab-box"><b>GPT2TokenizerFast</b><span>from the <code>transformers</code> library</span></div>
+            <span class="qkv-arrow">→</span>
+            <div class="vocab-box vocab-box--out"><b>text ⇄ ids</b><span>"The capital…" ⇄ 464, 3139…</span></div>
+          </div>
+        </div>
+
+        <h3 class="qkv-h3">The files</h3>
+        <div class="stage">
+          <table class="vocab-table">
+            <thead><tr><th>File</th><th>Size</th><th>What's inside</th></tr></thead>
+            <tbody>
+              <tr><td><code>vocab.json</code></td><td>1.0 MB</td><td>all 50,257 tokens and their ids</td></tr>
+              <tr><td><code>merges.txt</code></td><td>0.4 MB</td><td>50,000 rules for gluing letters into tokens</td></tr>
+              <tr><td><code>tokenizer.json</code></td><td>1.3 MB</td><td>both of the above in one file, used by the fast tokenizer</td></tr>
+              <tr><td><code>tokenizer_config.json</code></td><td>26 bytes</td><td>settings (longest text: 1,024 tokens)</td></tr>
+            </tbody>
+          </table>
+          <p class="muted small"><code>backend/glass_gpt/download.py</code> downloads them from Hugging Face the first time you run
+            Glass-GPT, together with the model's weights. After that they are read from disk.</p>
+        </div>
+
+        <h3 class="qkv-h3">The code</h3>
+        <p>The library is installed with the other requirements (<code>pip install transformers</code>, done
+          for you by <code>run.py</code>). Then three lines are enough:</p>
+        <pre class="code-block"><code><span class="code-c"># load the tokenizer from the downloaded files</span>
+<span class="code-k">from</span> transformers <span class="code-k">import</span> GPT2TokenizerFast
+tokenizer = GPT2TokenizerFast.from_pretrained(<span class="code-s">"backend/models/gpt2-124m"</span>)
+
+<span class="code-c"># text → ids</span>
+ids = tokenizer(<span class="code-s">"The capital of France is"</span>).input_ids   <span class="code-c"># [464, 3139, 286, 4881, 318]</span>
+
+<span class="code-c"># ids → text</span>
+text = tokenizer.decode(ids)                                     <span class="code-c"># "The capital of France is"</span>
+
+len(tokenizer)                                                   <span class="code-c"># 50257</span></code></pre>
+        <ul class="facts">
+          <li>In Glass-GPT this happens once, when the server starts, in <code>backend/app/model_service.py</code>.</li>
+          <li>The website never tokenizes by itself: it sends the text to the backend, which returns the tokens. The "Split it" demo above works this way.</li>
+          <li>Only the tokenizer is imported. Everything the model does with the ids (lessons 2–11) is Glass-GPT's own code.</li>
+        </ul>
+        <div class="num-box">
+          <p class="label">In numbers</p>
+          <dl>
+            <div><dt>Vocabulary <code>vocab_size</code></dt><dd><b>50,257</b> tokens = 256 single bytes + 50,000 merged pieces + 1 "end of text"</dd></div>
+            <div><dt>"End of text" token</dt><dd>id <b>50,256</b>: the model uses it to say "I'm finished"</dd></div>
+          </dl>
+        </div>
+        <button class="next-btn link-btn" data-next="embeddings" type="button">Next: Embeddings →</button>
+      </section>
+
+      <!-- ======================= 2. EMBEDDINGS ======================= -->
+      <section class="lesson" id="lesson-embeddings" data-lesson="embeddings" hidden>
+        <p class="lesson-step">Lesson 2 of 11</p>
+        <h1>Embeddings: numbers with meaning</h1>
+        <p class="lesson-lead">A number like <code>3139</code> means nothing on its own. So each token id
+          <b>looks up its row in a big table</b>. The row holds <b>768 numbers</b> that describe the
+          token's meaning. Words with similar meanings have similar rows.</p>
+
+        <div class="stage emb-stage">
+          <div class="emb-token"><span class="token" id="emb-word">·capital</span><span class="muted small" id="emb-id">id 3139</span></div>
+          <div class="emb-arrow">→</div>
+          <div class="emb-table" id="emb-table" aria-label="Embedding table">
+            <div class="emb-table-title muted small">Table: 50,257 rows × 768 numbers</div>
+          </div>
+          <div class="emb-arrow">→</div>
+          <div class="emb-vector">
+            <div class="muted small">Its 768 numbers (first 24 shown)</div>
+            <div id="emb-cells" class="cells"></div>
+          </div>
+        </div>
+
+        <div class="try-row">
+          <span class="muted small">Pick a word:</span>
+          <div id="emb-choices" class="choice-row"></div>
+          <button id="emb-play" class="btn" type="button">Replay</button>
+        </div>
+
+        <ul class="facts">
+          <li><span class="swatch swatch--pos"></span> red = positive number, <span class="swatch swatch--neg"></span> dark = negative. Stronger colour = bigger number.</li>
+          <li>These numbers were <b>learned during training</b>. Nobody wrote them by hand.</li>
+          <li>All numbers here are the real ones from Glass-GPT.</li>
+        </ul>
+        <h2 class="lesson-h2">What is a parameter?</h2>
+        <div class="stage param-explain">
+          <div class="param-knobs" id="param-knobs" aria-hidden="true"></div>
+          <div>
+            <p>A <b>parameter</b> is <b>one learned number</b> inside the model, like one small knob.</p>
+            <ul class="facts">
+              <li>Before training, all knobs were set randomly. During training on lots of internet text, each knob was turned a tiny bit, millions of times, until the model got good at predicting the next word.</li>
+              <li>After training they never change. Glass-GPT loads them from <code>model.safetensors</code>.</li>
+              <li>Each one is stored in 4 bytes, so 124,439,808 parameters ≈ <b>498 MB</b>.</li>
+              <li>Every table and layer you saw in the earlier lessons is made of parameters.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="num-box">
+          <p class="label">In numbers</p>
+          <dl>
+            <div><dt>Embedding size <code>n_embd</code></dt><dd><b>768</b> numbers per token, at every step of the model</dd></div>
+            <div><dt>Token table</dt><dd>50,257 rows × 768 = <b>38,597,376</b> parameters (31% of the model)</dd></div>
+          </dl>
+        </div>
+        <button class="next-btn link-btn" data-next="position" type="button">Next: Word order →</button>
+      </section>
+
+      <!-- ======================= 3. POSITION ======================= -->
+      <section class="lesson" id="lesson-position" data-lesson="position" hidden>
+        <p class="lesson-step">Lesson 3 of 11</p>
+        <h1>Word order</h1>
+        <p class="lesson-lead"><i>"Dog bites man"</i> and <i>"man bites dog"</i> use the same words but
+          mean different things. So Glass-GPT also gives every <b>position</b> (1st, 2nd, 3rd…) its own
+          768 numbers, and <b>adds them</b> to the word's numbers.</p>
+
+        <div class="stage">
+          <div id="pos-tokens" class="choice-row pos-tokens"></div>
+          <div class="sum-grid">
+            <span class="stage-label">Word meaning</span><div id="pos-word" class="cells"></div><span></span>
+            <span class="stage-label">Position <b id="pos-n">0</b></span><div id="pos-pos" class="cells"></div><span class="sum-op">+</span>
+            <span class="stage-label"><b>Together</b></span><div id="pos-sum" class="cells"></div><span class="sum-op">=</span>
+          </div>
+        </div>
+
+        <ul class="facts">
+          <li>Click a word above to see its position numbers being added.</li>
+          <li>Glass-GPT has 1,024 positions, so it can read up to 1,024 tokens at once.</li>
+          <li>The "together" row is what goes into the transformer blocks next.</li>
+        </ul>
+        <div class="num-box">
+          <p class="label">In numbers</p>
+          <dl>
+            <div><dt>Context window <code>n_positions</code></dt><dd><b>1,024</b> tokens: the position table has one row per position</dd></div>
+            <div><dt>Position table</dt><dd>1,024 rows × 768 = <b>786,432</b> parameters</dd></div>
+          </dl>
+        </div>
+        <button class="next-btn link-btn" data-next="transformer" type="button">Next: Transformer block →</button>
+      </section>
+
+      <!-- ======================= 4. TRANSFORMER BLOCK (overview) ======================= -->
+      <section class="lesson" id="lesson-transformer" data-lesson="transformer" hidden>
+        <p class="lesson-step">Lesson 4 of 11 · Inside the transformer</p>
+        <h1>The transformer block</h1>
+        <p class="lesson-lead">This is where Glass-GPT <b>thinks</b>. The numbers for every word pass through
+          <b>12 transformer blocks</b>, one after another. All 12 have the same design; each has its own
+          learned numbers. One block has four parts:</p>
+
+        <div class="part-grid">
+          <a class="part-card" href="#normalize"><span class="part-n">A</span><b>Normalize</b><span>Keeps the numbers in a steady range</span></a>
+          <a class="part-card" href="#qkv"><span class="part-n">B</span><b>Attention</b><span>Each word looks back at earlier words</span></a>
+          <a class="part-card" href="#mlp"><span class="part-n">C</span><b>Feed-forward</b><span>Each word thinks about what it gathered</span></a>
+          <a class="part-card" href="#shortcut"><span class="part-n">D</span><b>Shortcut (+)</b><span>Adds the result to what was there</span></a>
+        </div>
+
+        <div class="stage tf-stage">
+          <svg id="tf-svg" class="tf-svg" viewBox="0 0 340 500" role="img" aria-label="Diagram of one transformer block">
+            <path class="tf-skip" d="M170 66 H40 V222 H152" />
+            <path class="tf-skip" d="M170 252 H40 V408 H152" />
+            <path class="tf-flow" d="M170 48 V470" />
+            <g class="tf-node" data-i="0"><rect x="95" y="12" width="150" height="36" rx="8"/><text x="170" y="35">768 numbers per word</text></g>
+            <g class="tf-node" data-i="1"><rect x="105" y="84" width="130" height="32" rx="8"/><text x="170" y="105">A · Normalize</text></g>
+            <g class="tf-node tf-key" data-i="2"><rect x="85" y="140" width="170" height="44" rx="8"/><text x="170" y="167">B · Attention</text></g>
+            <g class="tf-node tf-plus" data-i="3"><circle cx="170" cy="222" r="16"/><text x="170" y="228">+</text></g>
+            <g class="tf-node" data-i="4"><rect x="105" y="270" width="130" height="32" rx="8"/><text x="170" y="291">A · Normalize</text></g>
+            <g class="tf-node tf-key" data-i="5"><rect x="85" y="326" width="170" height="44" rx="8"/><text x="170" y="353">C · Feed-forward</text></g>
+            <g class="tf-node tf-plus" data-i="6"><circle cx="170" cy="408" r="16"/><text x="170" y="414">+</text></g>
+            <g class="tf-node" data-i="7"><rect x="95" y="446" width="150" height="36" rx="8"/><text x="170" y="469">768 numbers per word</text></g>
+            <text class="tf-note" x="30" y="150" transform="rotate(-90 30 150)">D · shortcut</text>
+            <text class="tf-note" x="30" y="336" transform="rotate(-90 30 336)">D · shortcut</text>
+          </svg>
+
+          <div class="tf-side">
+            <p id="tf-caption" class="tf-caption">Press <b>Play</b> to follow the numbers through one block.</p>
+            <div>
+              <p class="muted small">The same design, repeated 12 times:</p>
+              <div id="tf-stack" class="tf-stack"></div>
+            </div>
+            <button id="tf-play" class="btn btn--primary" type="button">Play</button>
+          </div>
+        </div>
+
+        <ul class="facts">
+          <li>What goes in is <b>768 numbers per word</b>, and what comes out is again <b>768 numbers per word</b>, just improved. That's why blocks can be stacked.</li>
+          <li>The next four lessons explain each part (A–D) in simple words.</li>
+        </ul>
+        <div class="num-box">
+          <p class="label">In numbers</p>
+          <dl>
+            <div><dt>Layers <code>n_layer</code></dt><dd><b>12</b> transformer blocks</dd></div>
+            <div><dt>Learned numbers in one block</dt><dd><b>7,087,872</b> (lessons 5–7 show where they are)</dd></div>
+            <div><dt>All 12 blocks</dt><dd>7,087,872 × 12 = <b>85,054,464</b> (68% of the model)</dd></div>
+          </dl>
+        </div>
+        <button class="next-btn link-btn" data-next="normalize" type="button">Next: A · Normalize →</button>
+      </section>
+
+      <!-- ======================= 5. NORMALIZE ======================= -->
+      <section class="lesson" id="lesson-normalize" data-lesson="normalize" hidden>
+        <p class="lesson-step">Lesson 5 of 11 · Inside the transformer</p>
+        <h1>A · Normalize: why it's needed</h1>
+        <p class="lesson-lead">Every block <b>adds</b> new information to each word's numbers, so the numbers
+          keep <b>growing</b> from block to block. If some steps get small numbers and others get huge
+          ones, the model can't work well. <b>Normalizing</b> brings each word's numbers back to a
+          standard size right before Attention and right before Feed-forward.</p>
+
+        <div class="stage">
+          <p class="small">How big the numbers of the word <b>"is"</b> are after each block
+            <span class="muted">(real values from Glass-GPT)</span>:</p>
+          <div id="norm-chart" class="norm-chart"></div>
+          <div class="try-row">
+            <button id="norm-toggle" class="btn btn--primary" type="button">Normalize them</button>
+            <p id="norm-caption" class="muted small">From block 1 to block 12 the size grows about 7×.</p>
+          </div>
+        </div>
+
+        <h2 class="lesson-h2">How it works, step by step</h2>
+        <p>Here are 5 example numbers. Normalizing does three simple things:</p>
+        <div class="stage">
+          <div id="norm-steps" class="norm-steps"></div>
+          <p id="norm-step-caption" class="tf-caption small-caption"></p>
+          <div class="try-row">
+            <button id="norm-play" class="btn" type="button">Play the steps</button>
+          </div>
+        </div>
+
+        <ul class="facts">
+          <li>The name is <b>LayerNorm</b> ("layer normalization").</li>
+          <li>Glass-GPT normalizes <b>before</b> each part ("pre-norm"): 2 times per block × 12 blocks, plus <b>1 final</b> time after block 12 = <b>25</b> normalizations.</li>
+          <li>Step 3 uses two lists of 768 learned numbers (<i>scale</i> and <i>shift</i>), so the model can still choose the best range for each number.</li>
+        </ul>
+        <div class="num-box">
+          <p class="label">In numbers</p>
+          <dl>
+            <div><dt>One Normalize</dt><dd>768 scale + 768 shift = <b>1,536</b> parameters</dd></div>
+            <div><dt>How many</dt><dd>2 per block × 12 + 1 final = <b>25</b>, so 25 × 1,536 = <b>38,400</b> parameters</dd></div>
+            <div><dt>Epsilon <code>layer_norm_epsilon</code></dt><dd><b>0.00001</b>: a tiny number added before dividing by the spread, so it never divides by zero</dd></div>
+          </dl>
+        </div>
+        <button class="next-btn link-btn" data-next="qkv" type="button">Next: 6.1 · Query, Key and Value →</button>
+      </section>
+
+      <!-- ======================= 6.1 QUERY, KEY AND VALUE ======================= -->
+      <section class="lesson" id="lesson-qkv" data-lesson="qkv" hidden>
+        <p class="lesson-step">Lesson 6.1 of 11 · Inside the transformer · B · Attention</p>
+        <h1>6.1 · Query, Key and Value</h1>
+        <p class="lesson-lead">To understand <i>"is"</i> in <i>"The capital of France is"</i>, the model must know
+          what came before. Attention lets every word <b>collect information from earlier words</b>.
+          To do that, each word makes three things from its numbers: a <b>Query</b>, a <b>Key</b> and a
+          <b>Value</b>.</p>
+
+        <!-- ---------- Query, Key, Value explained ---------- -->
+        <h2 class="lesson-h2" id="qkv-explained">Query, Key and Value, explained simply</h2>
+        <p>Think of a <b>library</b>. You type what you want into the search box. Every book has a
+          <b>label</b> on its cover. The search compares your words with every label, and you read
+          the <b>content</b> of the books that match best. Attention works the same way:</p>
+
+        <div class="qkv-cards">
+          <div class="qkv-card qkv-card--q">
+            <p class="qkv-card-name">Query</p>
+            <p class="qkv-card-q">"What am I looking for?"</p>
+            <p>Like the words you type in the search box. Each word makes a Query that describes what
+              information it needs from the other words.</p>
+            <p class="qkv-card-ex"><b>"is"</b> needs to know what it is talking about, so its Query
+              looks for something like <i>"a subject / a place"</i>.</p>
+          </div>
+          <div class="qkv-card qkv-card--k">
+            <p class="qkv-card-name">Key</p>
+            <p class="qkv-card-q">"What do I contain?"</p>
+            <p>Like the label on a book. Each word makes a Key that describes what it can offer, so other
+              words can find it.</p>
+            <p class="qkv-card-ex"><b>"France"</b> makes a Key that says something like <i>"I'm a
+              place, a country"</i>.</p>
+          </div>
+          <div class="qkv-card qkv-card--v">
+            <p class="qkv-card-name">Value</p>
+            <p class="qkv-card-q">"What I'll share if you pick me."</p>
+            <p>Like the content inside the book. If a word's Key matches the Query, its Value is what
+              actually gets passed along.</p>
+            <p class="qkv-card-ex"><b>"France"</b> shares its information (country, Europe, Paris…)
+              with the words that look at it.</p>
+          </div>
+        </div>
+
+        <div class="qkv-flow">
+          <span class="qkv-pill qkv-pill--q">Query of "is"</span>
+          <span class="qkv-op">compared with</span>
+          <span class="qkv-pill qkv-pill--k">Key of every word</span>
+          <span class="qkv-op">→ match % →</span>
+          <span class="qkv-pill qkv-pill--v">mix their Values</span>
+          <span class="qkv-op">=</span>
+          <span class="qkv-pill">new information for "is"</span>
+        </div>
+
+        <h3 class="qkv-h3">Why three different things?</h3>
+        <ul class="facts">
+          <li>What a word <b>looks for</b> is not the same as what it <b>is</b>. "is" looks for a subject,
+            but "is" itself is a verb. So the Query and the Key must be different.</li>
+          <li>What a word <b>is labelled as</b> is not always what is most useful to <b>share</b>. The Key
+            is used only to find a match; the Value is what's passed on. Keeping them separate lets the
+            model learn the best of each.</li>
+          <li><b>Every</b> word makes its own Query, Key and Value: 5 words → 5 Queries, 5 Keys and 5 Values.</li>
+        </ul>
+
+        <!-- ---------- How Q, K, V are made ---------- -->
+        <h3 class="qkv-h3" id="qkv-made">How each word makes its Query, Key and Value</h3>
+        <p>The same 768 numbers of a word are multiplied by <b>three different grids</b> of learned numbers.
+          Each grid turns 768 numbers into 768 new numbers.</p>
+        <div class="stage">
+          <div class="qkv-make">
+            <div class="qkv-make-in"><span class="token">·is</span><span class="muted small">768 numbers</span></div>
+            <div class="qkv-make-rows">
+              <div class="qkv-make-row"><span class="qkv-grid">× Query grid<small>768 × 768 + 768</small></span><span class="qkv-arrow">→</span><span class="qkv-pill qkv-pill--q">Query · 768</span></div>
+              <div class="qkv-make-row"><span class="qkv-grid">× Key grid<small>768 × 768 + 768</small></span><span class="qkv-arrow">→</span><span class="qkv-pill qkv-pill--k">Key · 768</span></div>
+              <div class="qkv-make-row"><span class="qkv-grid">× Value grid<small>768 × 768 + 768</small></span><span class="qkv-arrow">→</span><span class="qkv-pill qkv-pill--v">Value · 768</span></div>
+            </div>
+          </div>
+          <ul class="facts">
+            <li>Each grid has 768 × 768 = 589,824 weights + 768 biases = <b>590,592</b> learned numbers.</li>
+            <li>Three grids: 3 × 590,592 = <b>1,771,776</b>. Glass-GPT stores them side by side as one grid of
+              768 × 2,304 (2,304 = 3 × 768), because one big multiplication is faster than three small ones.</li>
+            <li>The grids are the same for every word (in one block). Different words give different
+              Queries, Keys and Values because their 768 input numbers are different.</li>
+            <li>Then Query, Key and Value are each cut into <b>12 heads × 64 numbers</b>, and every head
+              does the matching on its own.</li>
+          </ul>
+        </div>
+
+        <!-- ---------- Try it ---------- -->
+        <h3 class="qkv-h3" id="qkv-try">Try it: pick the word that asks</h3>
+        <p>Choose a word. Its <b>Query</b> is compared with the <b>Keys</b> of itself and the words before
+          it; the percentages show how much of each word's <b>Value</b> it takes. Words after it can't be
+          seen. Real numbers from Glass-GPT.</p>
+        <div class="stage">
+          <div class="try-row">
+            <span class="muted small">Word that asks:</span>
+            <div id="ask-choices" class="choice-row"></div>
+          </div>
+          <div id="ask-words" class="ask-words"></div>
+          <div id="ask-mix" class="qkv-mix"></div>
+          <p id="ask-caption" class="small"></p>
+          <div class="try-row">
+            <label for="ask-layer" class="muted small">Block <output id="ask-layer-out">1</output> of 12</label>
+            <input id="ask-layer" type="range" min="1" max="12" value="1">
+          </div>
+        </div>
+
+        <button class="next-btn link-btn" data-next="attention" type="button">Next: 6.2 · How attention works →</button>
+      </section>
+      <!-- ======================= 6.2 HOW ATTENTION WORKS ======================= -->
+      <section class="lesson" id="lesson-attention" data-lesson="attention" hidden>
+        <p class="lesson-step">Lesson 6.2 of 11 · Inside the transformer · B · Attention</p>
+        <h1>6.2 · How attention works</h1>
+        <p class="lesson-lead">Now that you know what Query, Key and Value are, let's see attention
+          working: first as an animation, then step by step with every number, then as lines, and
+          finally the rule that words can only look <b>back</b>.</p>
+
+        <h2 class="lesson-h2">Watch it as an animation</h2>
+
+        <div class="stage">
+          <div id="qkv-words" class="qkv-words"></div>
+          <div id="qkv-mix" class="qkv-mix" aria-label="What the last word takes from each word"></div>
+          <p id="qkv-caption" class="tf-caption small-caption">Press <b>Play</b> to watch how <b>"is"</b> collects information.</p>
+          <div class="try-row">
+            <button id="qkv-play" class="btn btn--primary" type="button">Play</button>
+            <label for="attn-layer" class="muted small">Block <output id="attn-layer-out">1</output> of 12</label>
+            <input id="attn-layer" type="range" min="1" max="12" value="1">
+          </div>
+        </div>
+
+        <h2 class="lesson-h2" id="attn-steps">Inside attention, step by step</h2>
+        <p>Let's follow the word <b>"is"</b> through attention in one block, with every number.
+          Use <b>Next</b> to go one step at a time.</p>
+        <div class="stage walk">
+          <div class="walk-top">
+            <span id="walk-count" class="lesson-step">Step 1 of 9</span>
+            <div id="walk-dots" class="walk-dots"></div>
+          </div>
+          <h3 id="walk-title" class="walk-title"></h3>
+          <div id="walk-visual" class="walk-visual"></div>
+          <div id="walk-text" class="walk-text"></div>
+          <div class="try-row">
+            <button id="walk-prev" class="btn" type="button">← Back</button>
+            <button id="walk-next" class="btn btn--primary" type="button">Next →</button>
+          </div>
+        </div>
+
+        <h2 class="lesson-h2" id="attn-lines">The same thing as lines</h2>
+        <p>Each line goes from <b>"is"</b> to an earlier word. Thicker line = more attention.</p>
+        <div class="stage">
+          <svg id="attn-svg" class="attn-svg" role="img" aria-label="Attention from the last word"></svg>
+        </div>
+
+        <h2 class="lesson-h2" id="attn-mask">Only looking back</h2>
+        <p>A word may look at itself and at words <b>before</b> it, never after. Otherwise it could
+          "cheat" by seeing the word it's supposed to predict. Each row is one word; darker = more attention.</p>
+        <div class="stage">
+          <div id="mask-grid" class="mask-grid"></div>
+          <div class="try-row"><button id="mask-play" class="btn" type="button">Fill row by row</button></div>
+        </div>
+
+        <ul class="facts">
+          <li>Each block has <b>12 attention heads</b>. Each head uses 64 of the 768 numbers (12 × 64 = 768) and learns to look for something different: the previous word, the subject, names, punctuation…</li>
+          <li>The percentages above are the average of the 12 heads.</li>
+          <li>Scores are divided by 8 (√64) before the percentages are made, so no single word grabs 100% too easily.</li>
+          <li>A lot of attention goes to the <b>first word</b>. The model uses it as a "resting place" when it doesn't need anything else.</li>
+        </ul>
+        <div class="num-box">
+          <p class="label">In numbers</p>
+          <dl>
+            <div><dt>Shapes for one word</dt><dd>768 → 2,304 → Q, K, V (768 each) → 12 heads × 64 → join: 768 → combine: <b>768</b></dd></div>
+            <div><dt>Heads <code>n_head</code></dt><dd><b>12</b> per block, each using 768 ÷ 12 = <b>64</b> numbers</dd></div>
+            <div><dt>Make Q, K, V</dt><dd>2,304 outputs (Query 768 + Key 768 + Value 768), each made from 768 weights + 1 bias: 2,304 × 769 = 768 × 2,304 + 2,304 = <b>1,771,776</b></dd></div>
+            <div><dt>Combine the 12 heads</dt><dd>768 outputs, each from 768 weights + 1 bias: 768 × 769 = <b>590,592</b></dd></div>
+            <div><dt>Attention in one block</dt><dd><b>2,362,368</b> parameters</dd></div>
+          </dl>
+        </div>
+        <button class="next-btn link-btn" data-next="mlp" type="button">Next: C · Feed-forward →</button>
+      </section>
+
+      <!-- ======================= 7. FEED-FORWARD + GELU ======================= -->
+      <section class="lesson" id="lesson-mlp" data-lesson="mlp" hidden>
+        <p class="lesson-step">Lesson 7 of 11 · Inside the transformer</p>
+        <h1>C · Feed-forward: thinking it over</h1>
+        <p class="lesson-lead">After attention, each word has collected information from others. Now each
+          word <b>processes it on its own</b> with a small network: it <b>widens</b> its 768 numbers
+          to 3,072, passes them through an <b>activation function</b>, and <b>shrinks</b> them back to 768.</p>
+
+        <div class="stage">
+          <div id="mlp-flow" class="mlp-flow">
+            <div class="mlp-box" data-i="0"><span class="mlp-bar" style="--w:25%"></span><b>768</b><span>numbers in</span></div>
+            <div class="mlp-arrow">→</div>
+            <div class="mlp-box" data-i="1"><span class="mlp-bar" style="--w:100%"></span><b>3,072</b><span>widen ×4</span></div>
+            <div class="mlp-arrow">→</div>
+            <div class="mlp-box mlp-gelu" data-i="2"><b>GELU</b><span>activation</span></div>
+            <div class="mlp-arrow">→</div>
+            <div class="mlp-box" data-i="3"><span class="mlp-bar" style="--w:25%"></span><b>768</b><span>shrink back</span></div>
+          </div>
+          <div class="try-row"><button id="mlp-play" class="btn btn--primary" type="button">Play</button></div>
+        </div>
+
+        <h2 class="lesson-h2">The activation function: GELU</h2>
+        <p>Without an activation function, the network could only do simple "multiply and add" maths.
+          GELU adds a <b>bend</b>, which lets the model learn complicated patterns. Move the slider:</p>
+        <div class="stage gelu-stage">
+          <svg id="gelu-svg" class="gelu-svg" viewBox="0 0 340 230" role="img" aria-label="GELU curve"></svg>
+          <div class="gelu-side">
+            <label for="gelu-x">Input <output id="gelu-x-out">1.0</output></label>
+            <input id="gelu-x" type="range" min="-3" max="3" step="0.1" value="1">
+            <p class="gelu-result">GELU gives <b id="gelu-y">0.84</b></p>
+            <p class="muted small"><span class="key-line"></span> GELU (used by Glass-GPT)<br>
+              <span class="key-line key-line--dash"></span> ReLU (a simpler, older one)</p>
+          </div>
+        </div>
+
+        <ul class="facts">
+          <li><b>Positive</b> numbers pass through almost unchanged. <b>Big negative</b> numbers become 0. <b>Small negative</b> numbers stay slightly negative. That smoothness is what makes GELU different from ReLU.</li>
+          <li>GPT-2 uses the "tanh" version of GELU: <code>0.5·x·(1 + tanh(0.7979·(x + 0.044715·x³)))</code>.</li>
+          <li>About <b>two thirds</b> of each block's learned numbers are in this part. Much of the model's "knowledge" (like <i>Paris is the capital of France</i>) is thought to be stored here.</li>
+        </ul>
+        <div class="num-box">
+          <p class="label">In numbers</p>
+          <dl>
+            <div><dt>Feed-forward size</dt><dd><b>3,072</b> = 4 × 768 (the settings file leaves <code>n_inner</code> empty, which means "4×")</dd></div>
+            <div><dt>Activation <code>activation_function</code></dt><dd><b>gelu_new</b> = GELU, tanh version</dd></div>
+            <div><dt>Widen</dt><dd>3,072 outputs, each from 768 weights + 1 bias: 3,072 × 769 = <b>2,362,368</b></dd></div>
+            <div><dt>Shrink</dt><dd>768 outputs, each from 3,072 weights + 1 bias: 768 × 3,073 = <b>2,360,064</b></dd></div>
+            <div><dt>Feed-forward in one block</dt><dd><b>4,722,432</b>: two thirds of the block</dd></div>
+          </dl>
+        </div>
+        <button class="next-btn link-btn" data-next="shortcut" type="button">Next: D · Shortcut and 12 blocks →</button>
+      </section>
+
+      <!-- ======================= 8. SHORTCUT + 12 BLOCKS ======================= -->
+      <section class="lesson" id="lesson-shortcut" data-lesson="shortcut" hidden>
+        <p class="lesson-step">Lesson 8 of 11 · Inside the transformer</p>
+        <h1>D · Shortcut, and stacking 12 blocks</h1>
+        <p class="lesson-lead">Attention and Feed-forward don't <b>replace</b> a word's numbers. Their result
+          is <b>added</b> to what was already there: <b>new = old + change</b>. It's like writing notes in
+          the margin instead of rewriting the page.</p>
+
+        <div class="stage">
+          <div class="sum-grid">
+            <span class="stage-label">Old numbers</span><div id="sc-old" class="cells"></div><span></span>
+            <span class="stage-label">Change</span><div id="sc-change" class="cells"></div><span class="sum-op">+</span>
+            <span class="stage-label"><b>New numbers</b></span><div id="sc-new" class="cells"></div><span class="sum-op">=</span>
+          </div>
+          <div class="try-row"><button id="sc-play" class="btn" type="button">Play</button>
+            <span class="muted small">Real numbers for "is" going through block 6 (first 24 of 768).</span></div>
+        </div>
+
+        <ul class="facts">
+          <li><b>Nothing is lost:</b> if a part has nothing useful to add, it adds almost 0 and the word stays the same.</li>
+          <li><b>Easier learning:</b> during training, the signal can flow straight through all 12 blocks along the shortcuts.</li>
+        </ul>
+
+        <div class="num-box">
+          <p class="label">In numbers</p>
+          <dl>
+            <div><dt>Shortcut (+)</dt><dd><b>0</b> parameters: it only adds two lists of numbers</dd></div>
+          </dl>
+        </div>
+        <h2 class="lesson-h2">Watch the guess form, block by block</h2>
+        <p>If Glass-GPT stopped after each block, what word would it predict after
+          <i>"The capital of France is"</i>?</p>
+        <div class="stage">
+          <ol id="stack-lens" class="stack-lens"></ol>
+          <p class="muted small"><b>How is this possible?</b> We take the 768 numbers after a middle block and send them
+            straight through the final Normalize and the output layer, skipping the remaining blocks. It works
+            because of the <b>shortcut</b>: every block only <i>adds</i> to the same 768 numbers, so after any
+            block they are already "in the same language" as the final ones, just less finished. (This trick is
+            called the <i>logit lens</i>.)</p>
+          <div class="try-row"><button id="stack-play" class="btn btn--primary" type="button">Play</button></div>
+        </div>
+
+        <h2 class="lesson-h2">Glass-GPT by the numbers</h2>
+        <div class="stage">
+          <table class="num-table">
+            <tbody>
+              <tr><th>Transformer blocks</th><td>12</td></tr>
+              <tr><th>Numbers per word</th><td>768</td></tr>
+              <tr><th>Attention heads per block</th><td>12 (64 numbers each)</td></tr>
+              <tr><th>Feed-forward width</th><td>3,072 (768 × 4)</td></tr>
+              <tr><th>Activation function</th><td>GELU (tanh version)</td></tr>
+              <tr><th>Normalization</th><td>LayerNorm, before each part + 1 final (25 total)</td></tr>
+              <tr><th>Learned numbers per block</th><td>7,087,872</td></tr>
+              <tr><th>All 12 blocks</th><td>85,054,464</td></tr>
+              <tr><th>Whole model</th><td>124,439,808</td></tr>
+              <tr><th>Longest text it can read</th><td>1,024 tokens</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 class="lesson-h2">Where 124,439,808 comes from</h2>
+        <p>Most parameters live in <b>tables</b> (one row per item) and in <b>layers</b>. A layer that turns
+          <i>A</i> numbers into <i>B</i> numbers has <b>A × B weights</b> (one for every input–output
+          pair) plus <b>B biases</b> (one extra number per output). Press <b>Count</b> to add them up:</p>
+
+        <div class="stage">
+          <div class="count-head">
+            <div><p class="muted small">Running total</p><p id="count-total" class="count-total">0</p></div>
+            <button id="count-play" class="btn btn--primary" type="button">Count</button>
+          </div>
+          <div id="count-bar" class="count-bar" aria-hidden="true"></div>
+          <table id="count-table" class="count-table">
+            <thead><tr><th>Part</th><th>How it's counted</th><th>Parameters</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p id="count-check" class="muted small"></p>
+        </div>
+
+        <ul class="facts">
+          <li><b>Q, K, V together:</b> attention makes a Query, a Key and a Value, each 768 numbers, so that layer outputs 3 × 768 = <b>2,304</b> numbers.</li>
+          <li><b>Normalize:</b> each LayerNorm has 768 scale + 768 shift = <b>1,536</b> numbers.</li>
+          <li><b>The last layer is free:</b> turning 768 numbers into 50,257 scores reuses the token-embedding table, so it adds <b>0</b> new parameters (this is called <i>weight tying</i>).</li>
+          <li>About <b>31%</b> of all parameters are the token table, and about <b>68%</b> are the 12 blocks.</li>
+        </ul>
+
+        <button class="next-btn link-btn" data-next="predict" type="button">Next: Picking the next word →</button>
+      </section>
+
+      <!-- ======================= 9. PREDICT ======================= -->
+      <section class="lesson" id="lesson-predict" data-lesson="predict" hidden>
+        <p class="lesson-step">Lesson 9 of 11</p>
+        <h1>Picking the next word</h1>
+        <p class="lesson-lead">After the 12 blocks, Glass-GPT gives a <b>score to every one of its 50,257
+          tokens</b>. These scores are turned into <b>probabilities</b> that add up to 100%.</p>
+
+        <div class="stage">
+          <p class="small">After <b id="pred-prompt">"The capital of France is"</b> the model thinks:</p>
+          <ol id="pred-bars" class="pred-bars"></ol>
+          <div class="try-row temp-row">
+            <label for="pred-temp">Temperature <output id="pred-temp-out">1.0</output></label>
+            <input id="pred-temp" type="range" min="0.1" max="2" step="0.1" value="1">
+          </div>
+          <div class="try-row temp-row">
+            <label for="pred-topk">Top-k <output id="pred-topk-out">8</output></label>
+            <input id="pred-topk" type="range" min="1" max="8" step="1" value="8">
+          </div>
+          <p id="pred-note" class="muted small"></p>
+        </div>
+
+        <ul class="facts">
+          <li><b>Low temperature</b> → the top word wins almost always (safe, can be repetitive).</li>
+          <li><b>High temperature</b> → the chances even out (more surprising, can be nonsense).</li>
+          <li><b>Top-k</b> → only the <b>k most likely</b> words may be picked; all others get 0% and the k
+            words share 100%. It stops the model from ever picking a very unlikely, odd word. Top-k = 1 means
+            "always take the best word". The Generate page uses top-k = 50 by default.</li>
+          <li>Temperature and top-k work together: first top-k removes the unlikely words, then temperature
+            decides how evenly the remaining ones share the chances.</li>
+          <li>To keep it simple, the bars share 100% among the model's top 8 words only.</li>
+        </ul>
+        <div class="num-box">
+          <p class="label">In numbers</p>
+          <dl>
+            <div><dt>Final normalize</dt><dd>768 + 768 = <b>1,536</b> parameters</dd></div>
+            <div><dt>Scores (output layer)</dt><dd>768 numbers → <b>50,257</b> scores, one per token. It reuses the token table, so it adds <b>0</b> new parameters ("weight tying")</dd></div>
+          </dl>
+        </div>
+        <button class="next-btn link-btn" data-next="generate" type="button">Next: Text generation →</button>
+      </section>
+
+      <!-- ======================= 10. GENERATION ======================= -->
+      <section class="lesson" id="lesson-generate" data-lesson="generate" hidden>
+        <p class="lesson-step">Lesson 10 of 11</p>
+        <h1>Text generation</h1>
+        <p class="lesson-lead">Writing a whole sentence is just <b>one small step repeated</b>: predict the
+          next token, add it to the text, and do it again. Glass-GPT never plans ahead. It only ever
+          chooses the next token.</p>
+
+        <div class="stage gen-stage">
+          <svg class="loop-svg" viewBox="0 0 300 300" role="img" aria-label="Generation loop">
+            <circle class="loop-ring" cx="150" cy="150" r="105" />
+            <g class="loop-node" data-i="0"><rect x="95" y="26" width="110" height="40" rx="8"/><text x="150" y="51">Text so far</text></g>
+            <g class="loop-node" data-i="1"><rect x="200" y="130" width="96" height="40" rx="8"/><text x="248" y="155">Glass-GPT</text></g>
+            <g class="loop-node" data-i="2"><rect x="95" y="234" width="110" height="40" rx="8"/><text x="150" y="259">Next token</text></g>
+            <g class="loop-node" data-i="3"><rect x="4" y="130" width="96" height="40" rx="8"/><text x="52" y="155">Add it</text></g>
+            <text class="loop-center" x="150" y="146">repeat</text>
+            <text class="loop-center loop-count" id="gen-count" x="150" y="170">0 tokens</text>
+          </svg>
+
+          <div class="gen-side">
+            <div id="gen-text" class="gen-text"></div>
+            <ol id="gen-bars" class="pred-bars pred-bars--small"></ol>
+            <div class="try-row">
+              <button id="gen-play" class="btn btn--primary" type="button">Play</button>
+              <button id="gen-reset" class="btn" type="button">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <ul class="facts">
+          <li>Each turn, the model sees <b>all the text so far</b> and picks one token.</li>
+          <li>Here it always takes the <b>most likely</b> token. On the Generate page, temperature adds some randomness.</li>
+          <li>It stops after a set number of tokens, or when it predicts the special "end of text" token.</li>
+        </ul>
+        <div class="num-box">
+          <p class="label">In numbers</p>
+          <dl>
+            <div><dt>Context window</dt><dd>it sees at most the last <b>1,024</b> tokens; older text is dropped</dd></div>
+            <div><dt>One new token</dt><dd>one full run through all <b>124,439,808</b> parameters</dd></div>
+          </dl>
+        </div>
+        <button class="next-btn link-btn" data-next="training" type="button">Next: How Glass-GPT learned →</button>
+      </section>
+      <!-- ======================= 11. TRAINING ======================= -->
+      <section class="lesson" id="lesson-training" data-lesson="training" hidden>
+        <p class="lesson-step">Lesson 11 of 11 · Training</p>
+        <h1>How Glass-GPT learned</h1>
+        <p class="lesson-lead">All 124,439,808 knobs (parameters) started as <b>random numbers</b>. They got their
+          values through <b>training</b>: OpenAI did this once, in 2019, on a huge amount of text. Glass-GPT only
+          loads the finished result. Training repeats four steps, millions of times:</p>
+
+        <div class="stage gen-stage">
+          <svg class="loop-svg" viewBox="0 0 300 300" role="img" aria-label="Training loop">
+            <circle class="loop-ring" cx="150" cy="150" r="105" />
+            <g class="loop-node train-node" data-i="0"><rect x="85" y="26" width="130" height="40" rx="8"/><text x="150" y="51">1 · Read text</text></g>
+            <g class="loop-node train-node" data-i="1"><rect x="184" y="130" width="112" height="40" rx="8"/><text x="240" y="155">2 · Predict</text></g>
+            <g class="loop-node train-node" data-i="2"><rect x="70" y="234" width="160" height="40" rx="8"/><text x="150" y="259">3 · Measure mistake</text></g>
+            <g class="loop-node train-node" data-i="3"><rect x="4" y="130" width="112" height="40" rx="8"/><text x="60" y="155">4 · Nudge knobs</text></g>
+            <text class="loop-center" x="150" y="106">repeat</text>
+            <text class="loop-center loop-count" x="150" y="200">millions of times</text>
+          </svg>
+          <div class="gen-side">
+            <p id="train-caption" class="tf-caption">Press <b>Play</b> to go around the training loop once.</p>
+            <div class="try-row"><button id="train-play" class="btn btn--primary" type="button">Play</button></div>
+          </div>
+        </div>
+
+        <h2 class="lesson-h2">1 · One sentence = many lessons</h2>
+        <p>The task is always the same: <b>predict the next token</b>. A single sentence gives one small test
+          for every position, and the model does them all at once. (This is why the "only look back" rule
+          matters: otherwise it could just peek at the answer.)</p>
+        <div class="stage">
+          <ol id="train-pairs" class="train-pairs"></ol>
+          <div class="try-row"><button id="train-pairs-play" class="btn" type="button">Show the lessons</button></div>
+        </div>
+
+        <h2 class="lesson-h2">2 · Measuring the mistake: the loss</h2>
+        <p>For each test, we look at the probability the model gave to the <b>correct</b> next word. The
+          <b>loss</b> is <code>−log(probability)</code>: small when the model was sure and right, big when it gave
+          the right word only a tiny chance. Training tries to make the average loss as small as possible.</p>
+        <div class="stage">
+          <div class="try-row">
+            <label for="loss-p">Chance given to the right word <output id="loss-p-out">50%</output></label>
+            <input id="loss-p" type="range" min="1" max="99" value="50">
+          </div>
+          <div class="loss-row">
+            <span class="stage-label">Loss</span>
+            <span class="pred-track loss-track"><span id="loss-fill" class="pred-fill loss-fill"></span></span>
+            <b id="loss-val" class="loss-val">0.69</b>
+          </div>
+          <p id="loss-note" class="muted small"></p>
+        </div>
+
+        <h2 class="lesson-h2">3 · Nudging the knobs: gradient descent</h2>
+        <p>Imagine the loss as a <b>valley</b>, and one knob as your position in it. For every knob, the
+          computer works out which way is <b>downhill</b> (the <i>gradient</i>) and turns the knob a small step
+          that way. The step size is the <b>learning rate</b>. This is done for all 124,439,808 knobs at once,
+          after every batch of text.</p>
+        <div class="stage gd-stage">
+          <svg id="gd-svg" class="gd-svg" viewBox="0 0 360 220" role="img" aria-label="Gradient descent"></svg>
+          <div class="gen-side">
+            <p id="gd-caption" class="small"></p>
+            <div class="try-row">
+              <label for="gd-lr" class="muted small">Learning rate</label>
+              <select id="gd-lr" class="gd-select">
+                <option value="0.1">small (0.1)</option>
+                <option value="0.3" selected>good (0.3)</option>
+                <option value="0.95">too big (0.95)</option>
+              </select>
+            </div>
+            <div class="try-row">
+              <button id="gd-step" class="btn btn--primary" type="button">Take a step</button>
+              <button id="gd-reset" class="btn" type="button">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="lesson-h2">4 · Dropout: only during training</h2>
+        <p>While training, <b>10% of the numbers are switched off at random</b> in a few places (after the
+          embeddings, after attention, after feed-forward), different ones every time. The model can't rely on
+          any single number, so it learns more robust patterns. When you <b>use</b> the model, dropout is off and
+          every number counts.</p>
+        <div class="stage">
+          <div id="drop-cells" class="drop-cells"></div>
+          <div class="try-row">
+            <button id="drop-train" class="btn btn--primary" type="button">Training mode</button>
+            <button id="drop-use" class="btn" type="button">Using mode</button>
+            <span id="drop-caption" class="muted small"></span>
+          </div>
+        </div>
+
+        <div class="num-box">
+          <p class="label">In numbers</p>
+          <dl>
+            <div><dt>Training text</dt><dd>"WebText": about <b>40 GB</b> of text from about <b>8 million</b> web pages</dd></div>
+            <div><dt>Task</dt><dd>predict the next token, at every position of every text</dd></div>
+            <div><dt>Knobs adjusted</dt><dd>all <b>124,439,808</b>, a little bit after every batch</dd></div>
+            <div><dt>Dropout <code>attn_pdrop</code>, <code>resid_pdrop</code>, <code>embd_pdrop</code></dt><dd><b>0.1</b> = 10% of numbers switched off, during training only</dd></div>
+            <div><dt>Who trained it</dt><dd>OpenAI, 2019. Glass-GPT's architecture is written from scratch and loads these trained weights.</dd></div>
+          </dl>
+        </div>
+        <a class="next-btn link-btn" href="/">Try it yourself on the Generate page →</a>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-foot muted small">
+    Glass-GPT · GPT-2 Small built from scratch in PyTorch · <a href="/docs" target="_blank" rel="noopener">API docs</a>
+  </footer>
+</body>
+</html>

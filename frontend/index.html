@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glass-GPT · Transparent Transformer Studio</title>
+  <meta name="description" content="GPT-2 Small rebuilt from scratch in PyTorch with live token probabilities, KV caching, comparison mode, and branching exploration.">
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <!-- ======================= NAV ======================= -->
+  <header class="nav">
+    <a class="brand" href="/">
+      <img class="brand-logo" src="img/logo.svg" alt="Glass-GPT logo" width="32" height="32">
+      <span>Glass<span class="brand-accent">-GPT</span></span>
+    </a>
+
+    <div class="nav-actions">
+      <span id="status" class="status status--loading" role="status">
+        <span class="status-dot"></span><span id="status-text">Connecting</span>
+      </span>
+      <a class="link-btn is-active" href="/" aria-current="page">Studio</a>
+      <a class="link-btn" href="architecture.html">Architecture</a>
+      <a class="link-btn" href="learn.html">Learn</a>
+      <button id="history-btn" class="link-btn" type="button" aria-haspopup="dialog" aria-controls="history-dialog">History</button>
+      <button id="model-btn" class="link-btn" type="button" aria-haspopup="dialog" aria-controls="model-dialog">Model</button>
+      <button id="theme-btn" class="link-btn" type="button" aria-label="Switch light / dark theme">Theme</button>
+    </div>
+  </header>
+
+  <div class="workspace-shell">
+    <!-- ======================= MODE BAR + PRESETS ======================= -->
+    <div class="mode-bar">
+      <div class="mode-tabs" role="tablist" aria-label="Workspace modes">
+        <button id="tab-studio" class="mode-tab is-active" role="tab" aria-selected="true" data-mode="studio" type="button">Studio</button>
+        <button id="tab-compare" class="mode-tab" role="tab" aria-selected="false" data-mode="compare" type="button">Compare A/B</button>
+        <button id="tab-tree" class="mode-tab" role="tab" aria-selected="false" data-mode="tree" type="button">Branch Tree</button>
+      </div>
+
+      <div id="prompt-presets" class="presets-row" aria-label="Prompt presets">
+        <span class="label">Presets</span>
+        <button class="chip" type="button" data-prompt="In a quiet observatory overlooking the sea, the telescope locked onto a signal that">Story</button>
+        <button class="chip" type="button" data-prompt="def binary_search(arr, target):&#10;    low, high = 0, len(arr) - 1&#10;    while low &lt;= high:">Code</button>
+        <button class="chip" type="button" data-prompt="In 1905, Albert Einstein published four groundbreaking papers that">Facts</button>
+        <button class="chip" type="button" data-prompt="Through panes of frosted light and quiet rain,&#10;the city wakes in silver silhouettes">Poetry</button>
+        <button class="chip" type="button" data-prompt="Question: If a train leaves Station A at 60 km/h and another leaves 2 hours later at 90 km/h,">Reasoning</button>
+      </div>
+    </div>
+
+    <!-- ======================= MODE 1: STUDIO ======================= -->
+    <main id="view-studio" class="layout">
+      <div class="main-col">
+        <section class="compose glass-card" aria-label="Prompt and settings">
+          <div class="compose-main">
+            <label for="prompt" class="label">Prompt</label>
+            <textarea id="prompt" rows="5" maxlength="4000" spellcheck="false"
+              placeholder="Start a sentence…">The future of AI is</textarea>
+
+            <div class="actions">
+              <div class="actions-left">
+                <button id="generate-btn" class="btn btn--primary" type="button">Generate</button>
+                <button id="stop-btn" class="btn" type="button" hidden>Stop</button>
+              </div>
+              <div class="actions-right">
+                <button id="copy-btn" class="btn btn--sm" type="button" disabled>Copy</button>
+                <button id="export-md-btn" class="btn btn--sm" type="button" disabled>Export .md</button>
+                <button id="export-json-btn" class="btn btn--sm" type="button" disabled>Export .json</button>
+                <button id="clear-btn" class="btn btn--sm" type="button">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls" aria-label="Settings">
+            <p class="label">Sampling</p>
+            <div class="sampling-presets">
+              <button class="chip" type="button" data-temp="0" data-topk="1">Precise</button>
+              <button class="chip is-active" type="button" data-temp="0.8" data-topk="50">Balanced</button>
+              <button class="chip" type="button" data-temp="1.25" data-topk="120">Creative</button>
+            </div>
+
+            <div class="control">
+              <label for="max-tokens">Length <output id="max-tokens-out" for="max-tokens">60</output></label>
+              <input id="max-tokens" type="range" min="1" max="300" value="60">
+            </div>
+            <div class="control">
+              <label for="temperature">Temperature <output id="temperature-out" for="temperature">0.8</output></label>
+              <input id="temperature" type="range" min="0" max="2" step="0.05" value="0.8">
+            </div>
+            <div class="control">
+              <label for="top-k">Top-k <output id="top-k-out" for="top-k">50</output></label>
+              <input id="top-k" type="range" min="1" max="200" value="50">
+            </div>
+            <div class="control">
+              <label for="seed">Seed</label>
+              <input id="seed" type="number" min="0" placeholder="random">
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <span>KV Cache</span>
+                <small id="kv-mode-note">O(n) fast step</small>
+              </div>
+              <label class="switch" aria-label="Toggle KV Cache">
+                <input id="use-cache" type="checkbox" checked>
+                <span class="switch-track"></span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="block output-block glass-card" aria-labelledby="output-title">
+          <div class="block-head">
+            <div class="actions-left">
+              <h2 id="output-title" class="label">Output</h2>
+              <div id="speedo" class="speedo" title="Live decoding speedometer">
+                <span class="speedo-bar"><span id="speedo-fill" class="speedo-fill"></span></span>
+                <b id="speedo-val">0.0</b> tok/s
+              </div>
+            </div>
+
+            <div class="actions-right">
+              <label class="toggle-row" style="padding: 4px 9px;">
+                <span style="font-size: 12px;">Confidence Highlight</span>
+                <span class="switch" style="width: 34px; height: 20px;">
+                  <input id="conf-toggle" type="checkbox" checked>
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div id="output" class="output is-conf" aria-live="polite">
+            <p class="placeholder">Generated text will appear here. Hover any generated token in Confidence View to inspect probabilities and top alternatives.</p>
+          </div>
+
+          <div id="conf-legend" class="conf-legend">
+            <span><i class="conf-dot conf-dot--hi"></i>High confidence (&ge; 45%)</span>
+            <span><i class="conf-dot conf-dot--mid"></i>Medium (15–45%)</span>
+            <span><i class="conf-dot conf-dot--lo"></i>Uncertain (&lt; 15%)</span>
+          </div>
+
+          <p id="stats" class="stats"></p>
+          <p id="error" class="error" role="alert" hidden></p>
+        </section>
+      </div>
+
+      <!-- ======================= RIGHT: LOOK INSIDE ======================= -->
+      <aside id="inspect" class="side-col inspect glass-card">
+        <button id="inspect-toggle" class="inspect-toggle" type="button"
+          aria-expanded="true" aria-controls="inspect-body" title="Hide Look inside">
+          <span class="label">Look inside</span>
+          <span class="chevron" aria-hidden="true"></span>
+        </button>
+
+        <div id="inspect-body" class="inspect-body">
+          <p class="muted small">How the model tokenizes your prompt and ranks the next token.</p>
+
+          <div class="inspect-section">
+            <div class="inspect-head">
+              <h3 class="sub">Tokens <span id="token-count" class="muted"></span></h3>
+              <button id="predict-btn" class="link-btn" type="button">Refresh</button>
+            </div>
+            <div id="tokens" class="tokens"><span class="muted small">-</span></div>
+          </div>
+
+          <div class="inspect-section">
+            <h3 class="sub">Next token candidates</h3>
+            <ol id="candidates" class="candidates"><li class="muted small">-</li></ol>
+            <p class="muted small">Click any candidate to append it to your prompt.</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ======================= MODE 2: COMPARE A vs B ======================= -->
+    <section id="view-compare" class="compare-wrap" hidden>
+      <div class="compare-prompt glass-card">
+        <div class="block-head">
+          <label for="cmp-prompt" class="label">Shared Comparison Prompt</label>
+          <div class="actions-left">
+            <button id="cmp-run-btn" class="btn btn--primary" type="button">Run Comparison</button>
+            <button id="cmp-stop-btn" class="btn" type="button" hidden>Stop</button>
+          </div>
+        </div>
+        <textarea id="cmp-prompt" rows="3" maxlength="4000" spellcheck="false">The future of AI is</textarea>
+        <p id="cmp-error" class="error" role="alert" hidden></p>
+      </div>
+
+      <div class="compare-grid">
+        <article class="compare-card glass-card">
+          <div class="compare-card-head">
+            <h2 class="sub">Run A <span class="muted">(e.g., Deterministic / KV Cache ON)</span></h2>
+            <span id="cmp-a-badge" class="compare-badge">Ready</span>
+          </div>
+          <div class="compare-controls">
+            <div class="control">
+              <label for="cmp-a-temp">Temp <output id="cmp-a-temp-out">0</output></label>
+              <input id="cmp-a-temp" type="range" min="0" max="2" step="0.05" value="0">
+            </div>
+            <div class="control">
+              <label for="cmp-a-topk">Top-k <output id="cmp-a-topk-out">50</output></label>
+              <input id="cmp-a-topk" type="range" min="1" max="200" value="50">
+            </div>
+            <div class="control">
+              <label for="cmp-a-len">Length <output id="cmp-a-len-out">50</output></label>
+              <input id="cmp-a-len" type="range" min="1" max="200" value="50">
+            </div>
+            <div class="toggle-row">
+              <span>KV Cache</span>
+              <label class="switch">
+                <input id="cmp-a-cache" type="checkbox" checked>
+                <span class="switch-track"></span>
+              </label>
+            </div>
+          </div>
+          <div id="cmp-a-out" class="output is-conf"><p class="placeholder">Run A output…</p></div>
+          <p id="cmp-a-stats" class="stats"></p>
+        </article>
+
+        <article class="compare-card glass-card">
+          <div class="compare-card-head">
+            <h2 class="sub">Run B <span class="muted">(e.g., Creative / No Cache Benchmark)</span></h2>
+            <span id="cmp-b-badge" class="compare-badge">Ready</span>
+          </div>
+          <div class="compare-controls">
+            <div class="control">
+              <label for="cmp-b-temp">Temp <output id="cmp-b-temp-out">1.1</output></label>
+              <input id="cmp-b-temp" type="range" min="0" max="2" step="0.05" value="1.1">
+            </div>
+            <div class="control">
+              <label for="cmp-b-topk">Top-k <output id="cmp-b-topk-out">50</output></label>
+              <input id="cmp-b-topk" type="range" min="1" max="200" value="50">
+            </div>
+            <div class="control">
+              <label for="cmp-b-len">Length <output id="cmp-b-len-out">50</output></label>
+              <input id="cmp-b-len" type="range" min="1" max="200" value="50">
+            </div>
+            <div class="toggle-row">
+              <span>KV Cache</span>
+              <label class="switch">
+                <input id="cmp-b-cache" type="checkbox">
+                <span class="switch-track"></span>
+              </label>
+            </div>
+          </div>
+          <div id="cmp-b-out" class="output is-conf"><p class="placeholder">Run B output…</p></div>
+          <p id="cmp-b-stats" class="stats"></p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ======================= MODE 3: INTERACTIVE BRANCH TREE ======================= -->
+    <section id="view-tree" class="tree-wrap" hidden>
+      <div class="tree-controls glass-card">
+        <div class="block-head">
+          <div>
+            <h2 class="sub">Interactive Branching Story Builder</h2>
+            <p class="muted small">Pick any candidate token at each depth to steer the continuation and explore alternate probability paths.</p>
+          </div>
+          <div class="actions-left">
+            <button id="tree-send-btn" class="btn btn--sm" type="button" disabled>Send Path to Studio</button>
+            <button id="tree-copy-btn" class="btn btn--sm" type="button" disabled>Copy Path</button>
+          </div>
+        </div>
+
+        <div class="tree-input-row">
+          <input id="tree-prompt" class="text-input" type="text" maxlength="2000" value="Once upon a midnight clear," placeholder="Enter root prompt…">
+          <button id="tree-start-btn" class="btn btn--primary" type="button">Explore Branches</button>
+        </div>
+
+        <div class="tree-path-box">
+          <span class="label">Active Path</span>
+          <div id="tree-path-text" class="tree-path-text">Click "Explore Branches" to inspect top-5 token paths.</div>
+        </div>
+        <p id="tree-error" class="error" role="alert" hidden></p>
+      </div>
+
+      <div id="tree-levels" class="tree-levels"></div>
+    </section>
+  </div>
+
+  <!-- Floating token confidence tooltip -->
+  <div id="tok-tooltip" class="tok-tooltip" hidden></div>
+
+  <footer class="site-foot muted small">
+    Glass-GPT · GPT-2 Small built from scratch in PyTorch · <a href="/docs" target="_blank" rel="noopener">API docs</a>
+  </footer>
+
+  <!-- ======================= MODEL PANEL ======================= -->
+  <dialog id="model-dialog" class="sheet" aria-labelledby="model-dialog-title">
+    <div class="sheet-head">
+      <h2 id="model-dialog-title" class="sheet-title">Model Architecture</h2>
+      <button id="model-close" class="link-btn" type="button" aria-label="Close model details">Close</button>
+    </div>
+    <img class="sheet-logo" src="img/logo.svg" alt="Glass-GPT prismatic lens logo" width="96" height="96">
+    <div id="model-info" class="model-info">
+      <p class="muted small">Waiting for the model to load…</p>
+    </div>
+  </dialog>
+
+  <!-- ======================= HISTORY DRAWER ======================= -->
+  <dialog id="history-dialog" class="sheet" aria-labelledby="history-dialog-title">
+    <div class="sheet-head">
+      <h2 id="history-dialog-title" class="sheet-title">Generation History</h2>
+      <div class="actions-left">
+        <button id="history-clear-btn" class="link-btn" type="button">Clear</button>
+        <button id="history-close" class="link-btn" type="button" aria-label="Close history">Close</button>
+      </div>
+    </div>
+    <div id="history-list" class="history-list">
+      <p class="muted small">No saved generations yet.</p>
+    </div>
+  </dialog>
+</body>
+</html>

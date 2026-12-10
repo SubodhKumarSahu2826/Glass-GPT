@@ -1,0 +1,9 @@
+# Model
+torch>=2.1
+safetensors>=0.4
+huggingface_hub>=0.20
+transformers>=4.40  # tokenizer + reference model for scripts/verify.py
+
+# Web server
+fastapi>=0.110
+uvicorn>=0.27

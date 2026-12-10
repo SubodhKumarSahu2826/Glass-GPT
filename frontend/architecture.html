@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glass-GPT · Architecture Explorer</title>
+  <meta name="description" content="Watch every step of how Glass-GPT (GPT-2) predicts the next word, including all 12 attention heads.">
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/architecture.js"></script>
+</head>
+<body>
+  <!-- ======================= NAV ======================= -->
+  <header class="nav">
+    <a class="brand" href="/">
+      <img class="brand-logo" src="img/logo.svg" alt="Glass-GPT logo" width="32" height="32">
+      <span>Glass<span class="brand-accent">-GPT</span></span>
+    </a>
+    <div class="nav-actions">
+      <span id="status" class="status status--loading" role="status">
+        <span class="status-dot"></span><span id="status-text">Connecting</span>
+      </span>
+      <a class="link-btn" href="/">Studio</a>
+      <a class="link-btn is-active" href="architecture.html" aria-current="page">Architecture</a>
+      <a class="link-btn" href="learn.html">Learn</a>
+      <button id="theme-btn" class="link-btn" type="button" aria-label="Switch light / dark theme">Theme</button>
+    </div>
+  </header>
+
+  <main class="arch">
+    <!-- ======================= INTRO + INPUT ======================= -->
+    <section class="arch-intro glass-card">
+      <h1 class="arch-title">Inside One Next-Token Prediction</h1>
+      <p class="muted">Trace a prompt live through all 8 stages of Glass-GPT: tokenization, embeddings,
+        12 transformer layers (every individual attention head + logit lens), final normalization, and probabilities.</p>
+
+      <div class="arch-input">
+        <label for="arch-prompt" class="sr-only">Prompt</label>
+        <input id="arch-prompt" type="text" maxlength="400" spellcheck="false" value="The capital of France is"
+          placeholder="Type a prompt…">
+        <button id="run-btn" class="btn btn--primary" type="button">Run</button>
+        <button id="step-btn" class="btn" type="button" disabled>Add top word</button>
+        <button id="auto-btn" class="btn" type="button" disabled>Auto-write 10</button>
+      </div>
+      <p id="arch-error" class="error" role="alert" hidden></p>
+    </section>
+
+    <!-- ======================= PIPELINE STRIP ======================= -->
+    <ol id="pipeline" class="pipeline" aria-label="Steps">
+      <li data-step="1">Text → tokens</li>
+      <li data-step="2">Token embedding</li>
+      <li data-step="3">Position embedding</li>
+      <li data-step="4">Add</li>
+      <li data-step="5">12 transformer blocks</li>
+      <li data-step="6">Final norm</li>
+      <li data-step="7">LM head</li>
+      <li data-step="8">Probabilities</li>
+    </ol>
+
+    <!-- ======================= STEPS ======================= -->
+    <div id="steps" class="steps">
+
+      <section class="step" data-step="1">
+        <header class="step-head"><span class="step-num">1</span><h2>Text → tokens</h2></header>
+        <p class="step-desc">The tokenizer splits the text into pieces it knows. Each piece is an integer ID from a
+          vocabulary of 50,257. <span class="muted">· denotes a leading space.</span></p>
+        <div id="viz-tokens" class="tokens tokens--ids"></div>
+      </section>
+
+      <section class="step" data-step="2">
+        <header class="step-head"><span class="step-num">2</span><h2>Token embedding</h2></header>
+        <p class="step-desc">Each token ID selects one row from the 50,257 × 768 embedding table.
+          <span class="muted" data-dims>Showing the first 48 of 768.</span></p>
+        <div id="viz-tok-emb" class="heat"></div>
+      </section>
+
+      <section class="step" data-step="3">
+        <header class="step-head"><span class="step-num">3</span><h2>Position embedding</h2></header>
+        <p class="step-desc">A learned 1,024 × 768 table provides one vector per position so word order is preserved.</p>
+        <div id="viz-pos-emb" class="heat"></div>
+      </section>
+
+      <section class="step" data-step="4">
+        <header class="step-head"><span class="step-num">4</span><h2>Add them together</h2></header>
+        <p class="step-desc">Token meaning + position are summed element-by-element to form the input entering Block 1.</p>
+        <div id="viz-sum-emb" class="heat"></div>
+      </section>
+
+      <section class="step" data-step="5">
+        <header class="step-head"><span class="step-num">5</span><h2>12 transformer blocks (Per-Head Attention &amp; Logit Lens)</h2></header>
+        <p class="step-desc">Inspect all <b>12 individual attention heads</b> or their average across any layer, in either Matrix or SVG Arc view.</p>
+
+        <div class="block-grid">
+          <div>
+            <div class="sub-head">
+              <h3 class="sub">Block <output id="layer-out">12</output> · <span id="head-label">Mean of 12 heads</span></h3>
+              <div class="actions-left">
+                <button id="attn-view-btn" class="btn btn--sm" type="button">Arcs View</button>
+                <button id="play-layers" class="btn btn--sm" type="button">Play 1→12</button>
+              </div>
+            </div>
+
+            <input id="layer-range" type="range" min="1" max="12" value="12" aria-label="Transformer block">
+            <div id="head-bar" class="head-bar" aria-label="Select attention head"></div>
+
+            <div id="viz-attention" class="attn"></div>
+            <div id="viz-attention-arcs" class="attn-arcs-wrap" hidden>
+              <svg id="attn-arcs-svg" class="attn-arcs-svg" viewBox="0 0 600 220"></svg>
+            </div>
+            <p class="muted small">Row = querying token; Column = attended token. Brighter/thicker = higher attention weight.</p>
+          </div>
+
+          <div>
+            <h3 class="sub" style="margin-bottom: 10px;">Best guess after each block (Logit Lens)</h3>
+            <ol id="viz-lens" class="lens"></ol>
+            <p class="muted small">Intermediate projection through final norm + LM head. Hover a row to see top-3 guesses.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" data-step="6">
+        <header class="step-head"><span class="step-num">6</span><h2>Final layer norm</h2></header>
+        <p class="step-desc">Only the <b>last token's</b> hidden vector is needed to predict the next token. Normalized one final time.</p>
+        <div id="viz-final" class="heat"></div>
+      </section>
+
+      <section class="step" data-step="7">
+        <header class="step-head"><span class="step-num">7</span><h2>LM head</h2></header>
+        <p class="step-desc">The 768-dim vector is projected against all 50,257 tied token embeddings to produce raw logit scores.</p>
+        <p id="viz-logits" class="mono-line"></p>
+      </section>
+
+      <section class="step" data-step="8">
+        <header class="step-head"><span class="step-num">8</span><h2>Probabilities → next word</h2></header>
+        <p class="step-desc">Softmax converts the 50,257 logits into probabilities. Top candidates:</p>
+        <ol id="viz-probs" class="candidates"></ol>
+        <p class="muted small">Click any candidate (or "Add top word") to append it and trace the next step.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-foot muted small">
+    Glass-GPT · GPT-2 Small built from scratch in PyTorch · <a href="/docs" target="_blank" rel="noopener">API docs</a>
+  </footer>
+</body>
+</html>

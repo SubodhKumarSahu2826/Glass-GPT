@@ -1,0 +1,15 @@
+# Downloaded automatically on first start (~550 MB) — never commit or upload it
+backend/models/
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Local editor / assistant settings
+.claude/
+.vscode/
+.idea/
+
+# OS files
+Thumbs.db
+.DS_Store
