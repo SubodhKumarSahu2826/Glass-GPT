@@ -915,6 +915,166 @@ input[type="number"]:focus,
   border-color: transparent;
 }
 
+/* ---------- Interactive 3D Transformer Stack ---------- */
+.arch-3d { padding: 18px 20px; display: grid; gap: 14px; }
+.arch-3d-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.arch-3d-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(290px, 0.75fr); gap: 16px; align-items: stretch; }
+
+.stack3d-viewport {
+  position: relative;
+  height: 510px;
+  border-radius: 16px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  perspective: 1250px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.stack3d-viewport:active { cursor: grabbing; }
+
+.stack3d-world {
+  position: relative;
+  width: 310px;
+  height: 440px;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, -10deg)) rotateY(var(--ry, -22deg));
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.stack3d-world.is-dragging { transition: none; }
+.stack3d-world.is-orbiting { animation: world-orbit 18s linear infinite; }
+@keyframes world-orbit {
+  0%   { transform: rotateX(-12deg) rotateY(-25deg); }
+  50%  { transform: rotateX(-8deg) rotateY(155deg); }
+  100% { transform: rotateX(-12deg) rotateY(335deg); }
+}
+
+.stack3d-spine {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  margin-left: -1px;
+  background: linear-gradient(180deg, var(--accent), var(--line-strong) 50%, var(--accent));
+  transform: translateZ(-28px);
+}
+.stack3d-pulse {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 18px var(--accent), 0 0 6px #ffffff;
+  transform: translateY(var(--py, 196px)) translateZ(-28px);
+  transition: transform 0.24s ease, opacity 0.2s ease;
+  opacity: 0;
+}
+.stack3d-pulse.is-on { opacity: 1; }
+
+.stack3d-layers {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.stack3d-slab {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 24px;
+  margin-top: -12px;
+  padding: 0 10px;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 74px 44px;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  border: 1px solid var(--glass-border);
+  outline: 1px solid var(--glass-outline);
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08), inset 0 1px 0 var(--glass-specular);
+  font: 11.5px var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transform: translateY(var(--y)) translateZ(var(--z, 0px));
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s, background 0.18s, box-shadow 0.18s;
+}
+.stack3d-slab:hover {
+  --z: 16px;
+  border-color: var(--line-strong);
+  background: var(--glass-strong);
+}
+.stack3d-slab.is-selected {
+  --z: 34px;
+  border-color: var(--accent);
+  background: var(--glass-strong);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--accent) 26%, transparent), inset 0 1px 0 var(--glass-specular);
+}
+.stack3d-slab.is-pulsing {
+  --z: 38px;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.stack3d-slab--cap {
+  border-style: dashed;
+}
+.slab-tag { font-weight: 600; color: var(--muted); font-size: 10.5px; }
+.stack3d-slab.is-selected .slab-tag,
+.stack3d-slab.is-pulsing .slab-tag { color: var(--accent); }
+.slab-word { white-space: pre; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.slab-word .ws { color: var(--muted); }
+.slab-bar { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.slab-fill { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.slab-pct { text-align: right; color: var(--muted); font-size: 10.5px; }
+
+.stack3d-hud {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.hud-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.hud-title { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.hud-circuit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  font: 11px var(--mono);
+  color: var(--text);
+}
+.hud-circuit i { font-style: normal; color: var(--accent); }
+.hud-circuit span { padding: 2px 6px; border-radius: 6px; background: var(--well); }
+.hud-lens-box { display: grid; gap: 8px; }
+.lens-row.is-active { outline: 1.5px solid var(--accent); background: var(--accent-soft); }
+
+@media (max-width: 1020px) {
+  .arch-3d-grid { grid-template-columns: 1fr; }
+  .stack3d-viewport { height: 470px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stack3d-world.is-orbiting { animation: none; }
+}
+
 /* 12-column Bento Grid for the 8 explanation steps */
 .steps {
   display: grid;

@@ -61,6 +61,59 @@
       <li data-step="8">Probabilities</li>
     </ol>
 
+    <!-- ======================= 3D LIVE TRANSFORMER STACK ======================= -->
+    <section class="arch-3d bento-tile" aria-label="Interactive 3D Transformer Stack">
+      <div class="arch-3d-head">
+        <div>
+          <h2 class="sub">Interactive 3D Forward Pass</h2>
+          <p class="muted small">Drag to rotate in 3D · Click any glass layer to inspect its attention &amp; intermediate guess</p>
+        </div>
+        <div class="actions-left">
+          <div class="mode-tabs" role="group" aria-label="3D camera angle">
+            <button class="mode-tab is-active" type="button" data-cam="iso">Iso</button>
+            <button class="mode-tab" type="button" data-cam="front">Front</button>
+            <button class="mode-tab" type="button" data-cam="side">Side</button>
+            <button id="cam-orbit-btn" class="mode-tab" type="button">Orbit</button>
+          </div>
+          <button id="trace-3d-btn" class="btn btn--primary btn--sm" type="button" disabled>Trace 3D Pass</button>
+        </div>
+      </div>
+
+      <div class="arch-3d-grid">
+        <div id="stack3d-viewport" class="stack3d-viewport" title="Drag to rotate · Click any layer">
+          <div id="stack3d-world" class="stack3d-world">
+            <div class="stack3d-spine" aria-hidden="true"></div>
+            <div id="stack3d-pulse" class="stack3d-pulse" aria-hidden="true"></div>
+            <div id="stack3d-layers" class="stack3d-layers"></div>
+          </div>
+        </div>
+
+        <aside id="stack3d-hud" class="stack3d-hud">
+          <div class="hud-top">
+            <span id="hud-stage-badge" class="compare-badge">Block 12 / 12</span>
+            <div class="actions-left">
+              <button id="hud-prev-btn" class="btn btn--sm" type="button" disabled>↓ Prev</button>
+              <button id="hud-next-btn" class="btn btn--sm" type="button" disabled>↑ Next</button>
+            </div>
+          </div>
+
+          <h3 id="hud-title" class="hud-title">Waiting for prompt…</h3>
+          <p id="hud-desc" class="muted small">Run a prompt to trace real activations through all 12 transformer blocks.</p>
+
+          <div id="hud-circuit" class="hud-circuit" hidden>
+            <span>ln_1</span><i>→</i><span>12-Head Attn</span><i>→</i><span>+</span><i>→</i><span>ln_2</span><i>→</i><span>MLP</span><i>→</i><span>+</span>
+          </div>
+
+          <dl id="hud-metrics" class="spec-list"></dl>
+
+          <div class="hud-lens-box">
+            <span class="label">Logit Lens at This Depth</span>
+            <ol id="hud-top-list" class="candidates"></ol>
+          </div>
+        </aside>
+      </div>
+    </section>
+
     <!-- ======================= BENTO GRID OF STEPS ======================= -->
     <div id="steps" class="steps">
 
