@@ -1,44 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
   <defs>
-    <linearGradient id="bgGlow" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0e172a"/>
-      <stop offset="100%" stop-color="#070a14"/>
+    <linearGradient id="lgShell" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#dbe4f0"/>
     </linearGradient>
-    <linearGradient id="prismTop" x1="28" y1="22" x2="100" y2="62" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.9"/>
-      <stop offset="50%" stop-color="#818cf8" stop-opacity="0.75"/>
-      <stop offset="100%" stop-color="#c084fc" stop-opacity="0.85"/>
+    <linearGradient id="lgTop" x1="28" y1="24" x2="98" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#bfdbfe" stop-opacity="0.65"/>
     </linearGradient>
-    <linearGradient id="prismLeft" x1="24" y1="42" x2="64" y2="108" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#4f46e5" stop-opacity="0.25"/>
+    <linearGradient id="lgLeft" x1="26" y1="42" x2="64" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#93c5fd" stop-opacity="0.38"/>
     </linearGradient>
-    <linearGradient id="prismRight" x1="64" y1="48" x2="104" y2="104" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.42"/>
-      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.2"/>
-    </linearGradient>
-    <linearGradient id="beam" x1="12" y1="64" x2="116" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0"/>
-      <stop offset="35%" stop-color="#67e8f9" stop-opacity="0.95"/>
-      <stop offset="65%" stop-color="#a855f7" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+    <linearGradient id="lgRight" x1="64" y1="44" x2="102" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0071e3" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#0071e3" stop-opacity="0.14"/>
     </linearGradient>
   </defs>
 
-  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bgGlow)" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
-  <circle cx="64" cy="64" r="38" fill="#22d3ee" fill-opacity="0.08"/>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#lgShell)" stroke="rgba(15,23,42,0.10)" stroke-width="2"/>
+  <rect x="7" y="7" width="114" height="114" rx="27" stroke="rgba(255,255,255,0.85)" stroke-width="1.5"/>
 
-  <!-- Refractive spectral beam -->
-  <path d="M14 70 L64 56 L114 48" stroke="url(#beam)" stroke-width="3" stroke-linecap="round"/>
-  <path d="M64 56 L114 64" stroke="#818cf8" stroke-opacity="0.7" stroke-width="2.2" stroke-linecap="round"/>
-  <path d="M64 56 L112 80" stroke="#34d399" stroke-opacity="0.65" stroke-width="2" stroke-linecap="round"/>
+  <!-- Subtle optical refraction line -->
+  <path d="M18 68 L64 56 L110 52" stroke="#0071e3" stroke-opacity="0.28" stroke-width="2.5" stroke-linecap="round"/>
 
-  <!-- Isometric glass prism cube -->
-  <polygon points="64,20 102,42 64,64 26,42" fill="url(#prismTop)" stroke="rgba(255,255,255,0.6)" stroke-width="1.5" stroke-linejoin="round"/>
-  <polygon points="26,42 64,64 64,108 26,86" fill="url(#prismLeft)" stroke="rgba(255,255,255,0.38)" stroke-width="1.5" stroke-linejoin="round"/>
-  <polygon points="102,42 64,64 64,108 102,86" fill="url(#prismRight)" stroke="rgba(255,255,255,0.32)" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Frosted glass prism cube -->
+  <polygon points="64,22 100,43 64,64 28,43" fill="url(#lgTop)" stroke="rgba(255,255,255,0.95)" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="28,43 64,64 64,106 28,85" fill="url(#lgLeft)" stroke="rgba(15,23,42,0.12)" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="100,43 64,64 64,106 100,85" fill="url(#lgRight)" stroke="rgba(15,23,42,0.12)" stroke-width="1.5" stroke-linejoin="round"/>
 
-  <!-- Inner core spark -->
-  <circle cx="64" cy="64" r="5" fill="#ffffff" fill-opacity="0.95"/>
-  <circle cx="64" cy="64" r="10" stroke="#67e8f9" stroke-opacity="0.55" stroke-width="1.2"/>
+  <!-- Specular center lens highlight -->
+  <circle cx="64" cy="64" r="5" fill="#0071e3"/>
+  <circle cx="64" cy="64" r="9.5" stroke="rgba(255,255,255,0.85)" stroke-width="1.5"/>
 </svg>

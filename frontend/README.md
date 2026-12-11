@@ -94,13 +94,13 @@ id `<slider-id>-out` that shows the current value.
 
 ### [css/style.css](css/style.css)
 
-Design: **Obsidian Glass** (dark default, `#070a13`) & **Frosted Quartz** (light mode, `#eef3fb`)
-with translucent `backdrop-filter` glass cards, subtle luminous borders, and a prismatic
-cyan–indigo–violet accent gradient (`#38bdf8`, `#818cf8`, `#c084fc`). Paired with
-`Plus Jakarta Sans` and `JetBrains Mono` (falling back gracefully to system fonts).
+Design: **Spatial Glassmorphism (Apple Liquid Glass)** with **Functional Minimalism** and a
+**12-column Bento Grid** layout. Uses native Apple system typography (`SF Pro` / `SF Mono`),
+frosted translucent tiles (`backdrop-filter: blur(28px) saturate(180%)`) with specular top-edge
+highlights, and a restrained Apple Blue (`#0071e3` light / `#0a84ff` dark) accent.
 
-The custom vector logo sits in the top bar (`img/logo.svg`, an isometric prismatic glass cube),
-the browser tab (`img/favicon.svg`), and the Model drawer (`img/logo.svg`).
+The custom vector logo sits in the floating toolbar (`img/logo.svg`, a frosted glass crystal prism),
+the browser tab (`img/favicon.svg`), and the Model sheet (`img/logo.svg`).
 
 - **Colour variables** at the top (`--bg`, `--text`, `--muted`, `--line`, …). The page follows
   your system's light/dark setting; the **Theme** link overrides it by setting

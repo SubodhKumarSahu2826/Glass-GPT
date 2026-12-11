@@ -6,27 +6,28 @@
   <title>Glass-GPT · Learn</title>
   <meta name="description" content="Learn how Glass-GPT generates text, one simple step at a time.">
   <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <script type="module" src="js/learn.js"></script>
 </head>
 <body>
-  <!-- ======================= NAV ======================= -->
+  <!-- ======================= FLOATING LIQUID GLASS TOOLBAR ======================= -->
   <header class="nav">
     <a class="brand" href="/">
-      <img class="brand-logo" src="img/logo.svg" alt="Glass-GPT logo" width="32" height="32">
+      <img class="brand-logo" src="img/logo.svg" alt="Glass-GPT" width="28" height="28">
       <span>Glass<span class="brand-accent">-GPT</span></span>
     </a>
+
+    <nav class="nav-center" aria-label="Primary pages">
+      <a class="link-btn" href="/">Studio</a>
+      <a class="link-btn" href="architecture.html">Architecture</a>
+      <a class="link-btn is-active" href="learn.html" aria-current="page">Learn</a>
+    </nav>
+
     <div class="nav-actions">
       <span id="status" class="status status--loading" role="status">
         <span class="status-dot"></span><span id="status-text">Connecting</span>
       </span>
-      <a class="link-btn" href="/">Studio</a>
-      <a class="link-btn" href="architecture.html">Architecture</a>
-      <a class="link-btn is-active" href="learn.html" aria-current="page">Learn</a>
-      <button id="theme-btn" class="link-btn" type="button" aria-label="Switch light / dark theme">Theme</button>
+      <button id="theme-btn" class="link-btn" type="button" aria-label="Switch light / dark theme">Dark</button>
     </div>
   </header>
 

@@ -3,33 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Glass-GPT · Transparent Transformer Studio</title>
+  <title>Glass-GPT</title>
   <meta name="description" content="GPT-2 Small rebuilt from scratch in PyTorch with live token probabilities, KV caching, comparison mode, and branching exploration.">
   <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <!-- ======================= NAV ======================= -->
+  <!-- ======================= FLOATING LIQUID GLASS TOOLBAR ======================= -->
   <header class="nav">
     <a class="brand" href="/">
-      <img class="brand-logo" src="img/logo.svg" alt="Glass-GPT logo" width="32" height="32">
+      <img class="brand-logo" src="img/logo.svg" alt="Glass-GPT" width="28" height="28">
       <span>Glass<span class="brand-accent">-GPT</span></span>
     </a>
+
+    <nav class="nav-center" aria-label="Primary pages">
+      <a class="link-btn is-active" href="/" aria-current="page">Studio</a>
+      <a class="link-btn" href="architecture.html">Architecture</a>
+      <a class="link-btn" href="learn.html">Learn</a>
+    </nav>
 
     <div class="nav-actions">
       <span id="status" class="status status--loading" role="status">
         <span class="status-dot"></span><span id="status-text">Connecting</span>
       </span>
-      <a class="link-btn is-active" href="/" aria-current="page">Studio</a>
-      <a class="link-btn" href="architecture.html">Architecture</a>
-      <a class="link-btn" href="learn.html">Learn</a>
       <button id="history-btn" class="link-btn" type="button" aria-haspopup="dialog" aria-controls="history-dialog">History</button>
       <button id="model-btn" class="link-btn" type="button" aria-haspopup="dialog" aria-controls="model-dialog">Model</button>
-      <button id="theme-btn" class="link-btn" type="button" aria-label="Switch light / dark theme">Theme</button>
+      <button id="theme-btn" class="link-btn" type="button" aria-label="Switch light / dark theme">Dark</button>
     </div>
   </header>
 
@@ -43,7 +43,6 @@
       </div>
 
       <div id="prompt-presets" class="presets-row" aria-label="Prompt presets">
-        <span class="label">Presets</span>
         <button class="chip" type="button" data-prompt="In a quiet observatory overlooking the sea, the telescope locked onto a signal that">Story</button>
         <button class="chip" type="button" data-prompt="def binary_search(arr, target):&#10;    low, high = 0, len(arr) - 1&#10;    while low &lt;= high:">Code</button>
         <button class="chip" type="button" data-prompt="In 1905, Albert Einstein published four groundbreaking papers that">Facts</button>
@@ -52,96 +51,99 @@
       </div>
     </div>
 
-    <!-- ======================= MODE 1: STUDIO ======================= -->
+    <!-- ======================= MODE 1: BENTO STUDIO ======================= -->
     <main id="view-studio" class="layout">
-      <div class="main-col">
-        <section class="compose glass-card" aria-label="Prompt and settings">
-          <div class="compose-main">
+      <div class="studio-bento">
+        <!-- Bento Tile 1: Prompt Composer -->
+        <section class="bento-prompt bento-tile" aria-label="Prompt composer">
+          <div class="block-head">
             <label for="prompt" class="label">Prompt</label>
-            <textarea id="prompt" rows="5" maxlength="4000" spellcheck="false"
-              placeholder="Start a sentence…">The future of AI is</textarea>
-
-            <div class="actions">
-              <div class="actions-left">
-                <button id="generate-btn" class="btn btn--primary" type="button">Generate</button>
-                <button id="stop-btn" class="btn" type="button" hidden>Stop</button>
-              </div>
-              <div class="actions-right">
-                <button id="copy-btn" class="btn btn--sm" type="button" disabled>Copy</button>
-                <button id="export-md-btn" class="btn btn--sm" type="button" disabled>Export .md</button>
-                <button id="export-json-btn" class="btn btn--sm" type="button" disabled>Export .json</button>
-                <button id="clear-btn" class="btn btn--sm" type="button">Clear</button>
-              </div>
+            <div class="actions-right">
+              <button id="copy-btn" class="btn btn--sm" type="button" disabled>Copy</button>
+              <button id="export-md-btn" class="btn btn--sm" type="button" disabled>.md</button>
+              <button id="export-json-btn" class="btn btn--sm" type="button" disabled>.json</button>
+              <button id="clear-btn" class="btn btn--sm" type="button">Clear</button>
             </div>
           </div>
 
-          <div class="controls" aria-label="Settings">
-            <p class="label">Sampling</p>
-            <div class="sampling-presets">
-              <button class="chip" type="button" data-temp="0" data-topk="1">Precise</button>
-              <button class="chip is-active" type="button" data-temp="0.8" data-topk="50">Balanced</button>
-              <button class="chip" type="button" data-temp="1.25" data-topk="120">Creative</button>
-            </div>
+          <textarea id="prompt" rows="4" maxlength="4000" spellcheck="false"
+            placeholder="Start a sentence…">The future of AI is</textarea>
 
-            <div class="control">
-              <label for="max-tokens">Length <output id="max-tokens-out" for="max-tokens">60</output></label>
-              <input id="max-tokens" type="range" min="1" max="300" value="60">
+          <div class="actions">
+            <div class="actions-left">
+              <button id="generate-btn" class="btn btn--primary" type="button">Generate</button>
+              <button id="stop-btn" class="btn" type="button" hidden>Stop</button>
             </div>
-            <div class="control">
-              <label for="temperature">Temperature <output id="temperature-out" for="temperature">0.8</output></label>
-              <input id="temperature" type="range" min="0" max="2" step="0.05" value="0.8">
-            </div>
-            <div class="control">
-              <label for="top-k">Top-k <output id="top-k-out" for="top-k">50</output></label>
-              <input id="top-k" type="range" min="1" max="200" value="50">
-            </div>
-            <div class="control">
-              <label for="seed">Seed</label>
-              <input id="seed" type="number" min="0" placeholder="random">
-            </div>
-
-            <div class="toggle-row">
-              <div>
-                <span>KV Cache</span>
-                <small id="kv-mode-note">O(n) fast step</small>
-              </div>
-              <label class="switch" aria-label="Toggle KV Cache">
-                <input id="use-cache" type="checkbox" checked>
-                <span class="switch-track"></span>
-              </label>
-            </div>
+            <span class="muted small mono-num">⌘/Ctrl + Enter</span>
           </div>
         </section>
 
-        <section class="block output-block glass-card" aria-labelledby="output-title">
+        <!-- Bento Tile 2: Sampling & Cache Controls -->
+        <section class="bento-controls bento-tile" aria-label="Sampling settings">
+          <p class="label">Parameters</p>
+          <div class="sampling-presets">
+            <button class="chip" type="button" data-temp="0" data-topk="1">Precise</button>
+            <button class="chip is-active" type="button" data-temp="0.8" data-topk="50">Balanced</button>
+            <button class="chip" type="button" data-temp="1.25" data-topk="120">Creative</button>
+          </div>
+
+          <div class="control">
+            <label for="max-tokens">Length <output id="max-tokens-out" for="max-tokens">60</output></label>
+            <input id="max-tokens" type="range" min="1" max="300" value="60">
+          </div>
+          <div class="control">
+            <label for="temperature">Temperature <output id="temperature-out" for="temperature">0.8</output></label>
+            <input id="temperature" type="range" min="0" max="2" step="0.05" value="0.8">
+          </div>
+          <div class="control">
+            <label for="top-k">Top-k <output id="top-k-out" for="top-k">50</output></label>
+            <input id="top-k" type="range" min="1" max="200" value="50">
+          </div>
+          <div class="control">
+            <label for="seed">Seed</label>
+            <input id="seed" type="number" min="0" placeholder="random">
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <span>KV Cache</span>
+              <small id="kv-mode-note">O(n) fast step</small>
+            </div>
+            <label class="switch" aria-label="Toggle KV Cache">
+              <input id="use-cache" type="checkbox" checked>
+              <span class="switch-track"></span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Bento Tile 3: Output & Telemetry -->
+        <section class="bento-output bento-tile" aria-labelledby="output-title">
           <div class="block-head">
             <div class="actions-left">
               <h2 id="output-title" class="label">Output</h2>
-              <div id="speedo" class="speedo" title="Live decoding speedometer">
+              <div id="speedo" class="speedo" title="Live decoding speed">
                 <span class="speedo-bar"><span id="speedo-fill" class="speedo-fill"></span></span>
                 <b id="speedo-val">0.0</b> tok/s
               </div>
             </div>
 
-            <div class="actions-right">
-              <label class="toggle-row" style="padding: 4px 9px;">
-                <span style="font-size: 12px;">Confidence Highlight</span>
-                <span class="switch" style="width: 34px; height: 20px;">
-                  <input id="conf-toggle" type="checkbox" checked>
-                  <span class="switch-track"></span>
-                </span>
-              </label>
-            </div>
+            <label class="toggle-row" style="padding: 4px 10px;">
+              <span style="font-size: 12px;">Confidence</span>
+              <span class="switch" style="width: 34px; height: 20px;">
+                <input id="conf-toggle" type="checkbox" checked>
+                <span class="switch-track"></span>
+              </span>
+            </label>
           </div>
 
           <div id="output" class="output is-conf" aria-live="polite">
-            <p class="placeholder">Generated text will appear here. Hover any generated token in Confidence View to inspect probabilities and top alternatives.</p>
+            <p class="placeholder">Generated text will appear here. Hover any generated token to inspect probability and top alternatives.</p>
           </div>
 
           <div id="conf-legend" class="conf-legend">
-            <span><i class="conf-dot conf-dot--hi"></i>High confidence (&ge; 45%)</span>
-            <span><i class="conf-dot conf-dot--mid"></i>Medium (15–45%)</span>
-            <span><i class="conf-dot conf-dot--lo"></i>Uncertain (&lt; 15%)</span>
+            <span><i class="conf-dot conf-dot--hi"></i>&ge; 45%</span>
+            <span><i class="conf-dot conf-dot--mid"></i>15–45%</span>
+            <span><i class="conf-dot conf-dot--lo"></i>&lt; 15%</span>
           </div>
 
           <p id="stats" class="stats"></p>
@@ -149,8 +151,8 @@
         </section>
       </div>
 
-      <!-- ======================= RIGHT: LOOK INSIDE ======================= -->
-      <aside id="inspect" class="side-col inspect glass-card">
+      <!-- Bento Tile 4 (Right Tall Inspector): Look Inside -->
+      <aside id="inspect" class="side-col inspect bento-tile">
         <button id="inspect-toggle" class="inspect-toggle" type="button"
           aria-expanded="true" aria-controls="inspect-body" title="Hide Look inside">
           <span class="label">Look inside</span>
@@ -158,20 +160,18 @@
         </button>
 
         <div id="inspect-body" class="inspect-body">
-          <p class="muted small">How the model tokenizes your prompt and ranks the next token.</p>
-
           <div class="inspect-section">
             <div class="inspect-head">
-              <h3 class="sub">Tokens <span id="token-count" class="muted"></span></h3>
+              <h3 class="sub">Tokens <span id="token-count" class="muted mono-num"></span></h3>
               <button id="predict-btn" class="link-btn" type="button">Refresh</button>
             </div>
             <div id="tokens" class="tokens"><span class="muted small">-</span></div>
           </div>
 
           <div class="inspect-section">
-            <h3 class="sub">Next token candidates</h3>
+            <h3 class="sub">Next token</h3>
             <ol id="candidates" class="candidates"><li class="muted small">-</li></ol>
-            <p class="muted small">Click any candidate to append it to your prompt.</p>
+            <p class="muted small">Click a candidate to append it.</p>
           </div>
         </div>
       </aside>
@@ -179,9 +179,9 @@
 
     <!-- ======================= MODE 2: COMPARE A vs B ======================= -->
     <section id="view-compare" class="compare-wrap" hidden>
-      <div class="compare-prompt glass-card">
+      <div class="compare-prompt bento-tile">
         <div class="block-head">
-          <label for="cmp-prompt" class="label">Shared Comparison Prompt</label>
+          <label for="cmp-prompt" class="label">Shared Prompt</label>
           <div class="actions-left">
             <button id="cmp-run-btn" class="btn btn--primary" type="button">Run Comparison</button>
             <button id="cmp-stop-btn" class="btn" type="button" hidden>Stop</button>
@@ -192,9 +192,9 @@
       </div>
 
       <div class="compare-grid">
-        <article class="compare-card glass-card">
+        <article class="compare-card bento-tile">
           <div class="compare-card-head">
-            <h2 class="sub">Run A <span class="muted">(e.g., Deterministic / KV Cache ON)</span></h2>
+            <h2 class="sub">Run A <span class="muted small">Deterministic · Cache ON</span></h2>
             <span id="cmp-a-badge" class="compare-badge">Ready</span>
           </div>
           <div class="compare-controls">
@@ -222,9 +222,9 @@
           <p id="cmp-a-stats" class="stats"></p>
         </article>
 
-        <article class="compare-card glass-card">
+        <article class="compare-card bento-tile">
           <div class="compare-card-head">
-            <h2 class="sub">Run B <span class="muted">(e.g., Creative / No Cache Benchmark)</span></h2>
+            <h2 class="sub">Run B <span class="muted small">Creative · Cache OFF</span></h2>
             <span id="cmp-b-badge" class="compare-badge">Ready</span>
           </div>
           <div class="compare-controls">
@@ -256,14 +256,14 @@
 
     <!-- ======================= MODE 3: INTERACTIVE BRANCH TREE ======================= -->
     <section id="view-tree" class="tree-wrap" hidden>
-      <div class="tree-controls glass-card">
+      <div class="tree-controls bento-tile">
         <div class="block-head">
           <div>
-            <h2 class="sub">Interactive Branching Story Builder</h2>
-            <p class="muted small">Pick any candidate token at each depth to steer the continuation and explore alternate probability paths.</p>
+            <h2 class="sub">Branch Tree Explorer</h2>
+            <p class="muted small">Select any top-5 candidate token at each step to steer the sequence.</p>
           </div>
           <div class="actions-left">
-            <button id="tree-send-btn" class="btn btn--sm" type="button" disabled>Send Path to Studio</button>
+            <button id="tree-send-btn" class="btn btn--sm" type="button" disabled>Send to Studio</button>
             <button id="tree-copy-btn" class="btn btn--sm" type="button" disabled>Copy Path</button>
           </div>
         </div>
@@ -287,26 +287,26 @@
   <!-- Floating token confidence tooltip -->
   <div id="tok-tooltip" class="tok-tooltip" hidden></div>
 
-  <footer class="site-foot muted small">
+  <footer class="site-foot muted">
     Glass-GPT · GPT-2 Small built from scratch in PyTorch · <a href="/docs" target="_blank" rel="noopener">API docs</a>
   </footer>
 
-  <!-- ======================= MODEL PANEL ======================= -->
+  <!-- ======================= MODEL SHEET ======================= -->
   <dialog id="model-dialog" class="sheet" aria-labelledby="model-dialog-title">
     <div class="sheet-head">
       <h2 id="model-dialog-title" class="sheet-title">Model Architecture</h2>
       <button id="model-close" class="link-btn" type="button" aria-label="Close model details">Close</button>
     </div>
-    <img class="sheet-logo" src="img/logo.svg" alt="Glass-GPT prismatic lens logo" width="96" height="96">
+    <img class="sheet-logo" src="img/logo.svg" alt="Glass-GPT" width="84" height="84">
     <div id="model-info" class="model-info">
       <p class="muted small">Waiting for the model to load…</p>
     </div>
   </dialog>
 
-  <!-- ======================= HISTORY DRAWER ======================= -->
+  <!-- ======================= HISTORY SHEET ======================= -->
   <dialog id="history-dialog" class="sheet" aria-labelledby="history-dialog-title">
     <div class="sheet-head">
-      <h2 id="history-dialog-title" class="sheet-title">Generation History</h2>
+      <h2 id="history-dialog-title" class="sheet-title">History</h2>
       <div class="actions-left">
         <button id="history-clear-btn" class="link-btn" type="button">Clear</button>
         <button id="history-close" class="link-btn" type="button" aria-label="Close history">Close</button>
