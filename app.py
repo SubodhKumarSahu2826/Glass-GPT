@@ -14,7 +14,7 @@ from pathlib import Path
 os.environ.setdefault("GLASS_HOST", "0.0.0.0")
 os.environ.setdefault("GLASS_PORT", "7860")
 os.environ.setdefault("GLASS_DEVICE", "cpu")
-os.environ.setdefault("GRADIO_SSR_MODE", "false")
+os.environ["GRADIO_SSR_MODE"] = "false"
 
 BACKEND = Path(__file__).resolve().parent / "backend"
 sys.path.insert(0, str(BACKEND))
@@ -31,6 +31,7 @@ spec.loader.exec_module(backend_app)
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend_app import config
@@ -67,12 +68,27 @@ if spaces is not None:
         )
         return req.prompt + service.generate(req).completion
 
-app.mount("/", StaticFiles(directory=config.FRONTEND_DIR, html=True), name="frontend")
+# Mount asset folders and explicit HTML routes (never catch-all "/", which blocks /gradio_api/*).
+for folder in ("css", "js", "img"):
+    app.mount(f"/{folder}", StaticFiles(directory=config.FRONTEND_DIR / folder), name=folder)
+
+for route, filename in (
+    ("/", "index.html"),
+    ("/index.html", "index.html"),
+    ("/architecture.html", "architecture.html"),
+    ("/learn.html", "learn.html"),
+):
+    app.add_api_route(
+        route,
+        lambda f=filename: FileResponse(config.FRONTEND_DIR / f),
+        methods=["GET"],
+        include_in_schema=False,
+    )
 
 if __name__ == "__main__":
     threading.Thread(target=service.load, daemon=True).start()
     if spaces is not None:
-        app.launch()
+        app.launch(ssr_mode=False)
     else:
         import uvicorn
 
