@@ -27,6 +27,8 @@ function readSettings() {
     max_new_tokens: Number($("max-tokens").value),
     temperature: Number($("temperature").value),
     top_k: Number($("top-k").value),
+    top_p: Number($("top-p").value),
+    repetition_penalty: Number($("rep-penalty").value),
     seed: seed === "" ? null : Number(seed),
     use_cache: $("use-cache").checked,
   };
@@ -374,7 +376,7 @@ async function expandBranch(depth, candidateIdx) {
 // ---------- Wiring ----------
 
 function bindControls() {
-  for (const id of ["max-tokens", "temperature", "top-k", "cmp-a-temp", "cmp-a-topk", "cmp-a-len", "cmp-b-temp", "cmp-b-topk", "cmp-b-len"]) {
+  for (const id of ["max-tokens", "temperature", "top-k", "top-p", "rep-penalty", "cmp-a-temp", "cmp-a-topk", "cmp-a-len", "cmp-b-temp", "cmp-b-topk", "cmp-b-len"]) {
     const input = $(id);
     if (!input) continue;
     syncSlider(input);
@@ -405,8 +407,9 @@ function bindControls() {
       btn.classList.add("is-active");
       $("temperature").value = btn.dataset.temp;
       $("top-k").value = btn.dataset.topk;
-      syncSlider($("temperature"));
-      syncSlider($("top-k"));
+      $("top-p").value = btn.dataset.topp;
+      $("rep-penalty").value = btn.dataset.rep;
+      ["temperature", "top-k", "top-p", "rep-penalty"].forEach((id) => syncSlider($(id)));
     });
   }
 

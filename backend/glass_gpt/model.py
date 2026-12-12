@@ -207,23 +207,48 @@ class GlassGPT2(nn.Module):
         return model.to(device).eval()
 
     @staticmethod
+    def _apply_repetition_penalty(
+        logits: torch.Tensor, seen_ids: torch.Tensor, penalty: float
+    ) -> torch.Tensor:
+        """Penalize already-seen tokens: divide positive logits, multiply negative logits."""
+        if penalty == 1.0:
+            return logits
+        out = logits.clone()
+        for b in range(out.size(0)):
+            unique = seen_ids[b].unique()
+            scores = out[b, unique]
+            out[b, unique] = torch.where(scores < 0, scores * penalty, scores / penalty)
+        return out
+
+    @staticmethod
     def _sample_token(
         logits: torch.Tensor,
+        seen_ids: torch.Tensor,
         temperature: float,
         top_k: int | None,
+        top_p: float = 1.0,
+        repetition_penalty: float = 1.0,
     ) -> tuple[torch.Tensor, float, list[tuple[int, float]]]:
-        """Sample next token and also compute raw model probability + top-3 alternatives."""
+        """Sample next token and return (token_id, raw_probability, top3_alternatives)."""
         raw_probs = F.softmax(logits, dim=-1)
         top_vals, top_ids = raw_probs[0].topk(3)
         alts = list(zip(top_ids.tolist(), top_vals.tolist()))
 
+        filtered = GlassGPT2._apply_repetition_penalty(logits, seen_ids, repetition_penalty)
         if temperature == 0:
-            next_id = logits.argmax(dim=-1, keepdim=True)
+            next_id = filtered.argmax(dim=-1, keepdim=True)
         else:
-            scaled = logits / temperature
+            scaled = filtered / temperature
             if top_k is not None:
                 kth = torch.topk(scaled, min(top_k, scaled.size(-1))).values[:, [-1]]
                 scaled = scaled.masked_fill(scaled < kth, float("-inf"))
+            if 0.0 < top_p < 1.0:
+                sorted_logits, sorted_idx = torch.sort(scaled, descending=True, dim=-1)
+                sorted_probs = F.softmax(sorted_logits, dim=-1)
+                # Keep the first token that pushes cumulative probability over top_p.
+                drop = (torch.cumsum(sorted_probs, dim=-1) - sorted_probs) >= top_p
+                sorted_logits = sorted_logits.masked_fill(drop, float("-inf"))
+                scaled = torch.full_like(scaled, float("-inf")).scatter(-1, sorted_idx, sorted_logits)
             next_id = torch.multinomial(F.softmax(scaled, dim=-1), num_samples=1)
 
         chosen_prob = raw_probs[0, next_id[0, 0]].item()
@@ -235,6 +260,8 @@ class GlassGPT2(nn.Module):
         max_new_tokens: int = 50,
         temperature: float = 1.0,
         top_k: int | None = 50,
+        top_p: float = 1.0,
+        repetition_penalty: float = 1.0,
         eos_token_id: int | None = None,
         use_cache: bool = True,
     ) -> Iterator[tuple[torch.Tensor, float, list[tuple[int, float]]]]:
@@ -261,8 +288,14 @@ class GlassGPT2(nn.Module):
                     else:
                         logits_all = self(context, use_cache=False)
 
-                logits = logits_all[:, -1, :]
-                next_id, chosen_prob, alts = self._sample_token(logits, temperature, top_k)
+                next_id, chosen_prob, alts = self._sample_token(
+                    logits_all[:, -1, :],
+                    input_ids,
+                    temperature,
+                    top_k,
+                    top_p,
+                    repetition_penalty,
+                )
 
             input_ids = torch.cat([input_ids, next_id], dim=1)
             yield next_id, chosen_prob, alts
@@ -275,6 +308,8 @@ class GlassGPT2(nn.Module):
         max_new_tokens: int = 50,
         temperature: float = 1.0,
         top_k: int | None = 50,
+        top_p: float = 1.0,
+        repetition_penalty: float = 1.0,
         eos_token_id: int | None = None,
         use_cache: bool = True,
     ) -> Iterator[torch.Tensor]:
@@ -284,6 +319,8 @@ class GlassGPT2(nn.Module):
             max_new_tokens=max_new_tokens,
             temperature=temperature,
             top_k=top_k,
+            top_p=top_p,
+            repetition_penalty=repetition_penalty,
             eos_token_id=eos_token_id,
             use_cache=use_cache,
         ):
@@ -295,6 +332,8 @@ class GlassGPT2(nn.Module):
         max_new_tokens: int = 50,
         temperature: float = 1.0,
         top_k: int | None = 50,
+        top_p: float = 1.0,
+        repetition_penalty: float = 1.0,
         eos_token_id: int | None = None,
         use_cache: bool = True,
     ) -> torch.Tensor:
@@ -305,6 +344,8 @@ class GlassGPT2(nn.Module):
                 max_new_tokens=max_new_tokens,
                 temperature=temperature,
                 top_k=top_k,
+                top_p=top_p,
+                repetition_penalty=repetition_penalty,
                 eos_token_id=eos_token_id,
                 use_cache=use_cache,
             )

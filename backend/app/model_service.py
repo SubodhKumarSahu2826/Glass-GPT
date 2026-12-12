@@ -94,6 +94,8 @@ class ModelService:
                 max_new_tokens=req.max_new_tokens,
                 temperature=req.temperature,
                 top_k=req.top_k,
+                top_p=req.top_p,
+                repetition_penalty=req.repetition_penalty,
                 eos_token_id=self.tokenizer.eos_token_id,
                 use_cache=req.use_cache,
             ):

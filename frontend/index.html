@@ -82,9 +82,9 @@
         <section class="bento-controls bento-tile" aria-label="Sampling settings">
           <p class="label">Parameters</p>
           <div class="sampling-presets">
-            <button class="chip" type="button" data-temp="0" data-topk="1">Precise</button>
-            <button class="chip is-active" type="button" data-temp="0.8" data-topk="50">Balanced</button>
-            <button class="chip" type="button" data-temp="1.25" data-topk="120">Creative</button>
+            <button class="chip" type="button" data-temp="0" data-topk="1" data-topp="1" data-rep="1.05">Precise</button>
+            <button class="chip is-active" type="button" data-temp="0.8" data-topk="50" data-topp="0.95" data-rep="1.1">Balanced</button>
+            <button class="chip" type="button" data-temp="1.2" data-topk="100" data-topp="0.9" data-rep="1.15">Creative</button>
           </div>
 
           <div class="control">
@@ -98,6 +98,14 @@
           <div class="control">
             <label for="top-k">Top-k <output id="top-k-out" for="top-k">50</output></label>
             <input id="top-k" type="range" min="1" max="200" value="50">
+          </div>
+          <div class="control">
+            <label for="top-p">Top-p <output id="top-p-out" for="top-p">0.95</output></label>
+            <input id="top-p" type="range" min="0.1" max="1" step="0.05" value="0.95">
+          </div>
+          <div class="control">
+            <label for="rep-penalty">Repetition penalty <output id="rep-penalty-out" for="rep-penalty">1.1</output></label>
+            <input id="rep-penalty" type="range" min="1" max="1.6" step="0.05" value="1.1">
           </div>
           <div class="control">
             <label for="seed">Seed</label>

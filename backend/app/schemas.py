@@ -12,6 +12,8 @@ class GenerateRequest(BaseModel):
     max_new_tokens: int = Field(60, ge=1, le=MAX_NEW_TOKENS)
     temperature: float = Field(0.8, ge=0.0, le=2.0, description="0 = greedy")
     top_k: int | None = Field(50, ge=1, le=MAX_TOP_K, description="null = no top-k filter")
+    top_p: float = Field(0.95, gt=0.0, le=1.0, description="nucleus sampling probability")
+    repetition_penalty: float = Field(1.1, ge=1.0, le=2.0, description=">1 discourages loops")
     seed: int | None = Field(None, ge=0, le=2**32 - 1, description="fix for repeatable output")
     use_cache: bool = Field(True, description="enable KV cache for faster autoregressive decoding")
 
