@@ -1,4 +1,4 @@
-"""Hugging Face Spaces entrypoint serving Glass-GPT on 0.0.0.0:7860."""
+"""Hugging Face Spaces entrypoint using gradio.Server (FastAPI + ZeroGPU)."""
 
 try:
     import spaces  # Must be imported before torch on ZeroGPU Spaces
@@ -8,11 +8,13 @@ except ImportError:
 import importlib.util
 import os
 import sys
+import threading
 from pathlib import Path
 
 os.environ.setdefault("GLASS_HOST", "0.0.0.0")
 os.environ.setdefault("GLASS_PORT", "7860")
 os.environ.setdefault("GLASS_DEVICE", "cpu")
+os.environ.setdefault("GRADIO_SSR_MODE", "false")
 
 BACKEND = Path(__file__).resolve().parent / "backend"
 sys.path.insert(0, str(BACKEND))
@@ -27,18 +29,22 @@ backend_app = importlib.util.module_from_spec(spec)
 sys.modules["backend_app"] = backend_app
 spec.loader.exec_module(backend_app)
 
-import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from backend_app import config
-from backend_app.main import lifespan
 from backend_app.model_service import service
 from backend_app.routes import router
 from backend_app.schemas import GenerateRequest
 
-app = FastAPI(title="Glass-GPT", version="2.0.0", lifespan=lifespan)
+if spaces is not None:
+    import gradio as gr
+
+    app = gr.Server(title="Glass-GPT")
+else:
+    app = FastAPI(title="Glass-GPT", version="2.0.0")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=config.CORS_ORIGIN_REGEX,
@@ -48,10 +54,10 @@ app.add_middleware(
 app.include_router(router)
 
 if spaces is not None:
-    import gradio as gr
 
+    @app.api(name="gpu_generate")
     @spaces.GPU
-    def _gradio_generate(prompt: str, max_new_tokens: int, temperature: float) -> str:
+    def gpu_generate(prompt: str, max_new_tokens: int = 60, temperature: float = 0.8) -> str:
         if not service.loaded:
             return "Model is still loading, try again shortly."
         req = GenerateRequest(
@@ -61,19 +67,13 @@ if spaces is not None:
         )
         return req.prompt + service.generate(req).completion
 
-    demo = gr.Interface(
-        fn=_gradio_generate,
-        inputs=[
-            gr.Textbox(label="Prompt", value="The future of AI is"),
-            gr.Slider(1, 200, value=60, step=1, label="Length"),
-            gr.Slider(0, 2, value=0.8, step=0.05, label="Temperature"),
-        ],
-        outputs=gr.Textbox(label="Completion"),
-        title="Glass-GPT (ZeroGPU)",
-    )
-    app = gr.mount_gradio_app(app, demo, path="/gradio")
-
 app.mount("/", StaticFiles(directory=config.FRONTEND_DIR, html=True), name="frontend")
 
 if __name__ == "__main__":
-    uvicorn.run(app, host=config.HOST, port=config.PORT)
+    threading.Thread(target=service.load, daemon=True).start()
+    if spaces is not None:
+        app.launch()
+    else:
+        import uvicorn
+
+        uvicorn.run(app, host=config.HOST, port=config.PORT)
