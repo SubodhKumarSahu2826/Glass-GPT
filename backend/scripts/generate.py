@@ -9,7 +9,7 @@ import argparse
 import torch
 from transformers import GPT2TokenizerFast
 
-from glass_gpt import GlassGPT2
+from glass_gpt import GlassGPT2, default_device
 from glass_gpt.download import get_model_dir
 
 
@@ -29,7 +29,7 @@ def main() -> None:
     if args.seed is not None:
         torch.manual_seed(args.seed)
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = default_device()
     model_dir = get_model_dir(args.model_dir)
     tokenizer = GPT2TokenizerFast.from_pretrained(model_dir)
     model = GlassGPT2.from_pretrained(model_dir, device=device)

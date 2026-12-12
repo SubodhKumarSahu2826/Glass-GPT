@@ -13,6 +13,15 @@ from safetensors.torch import load_file
 PastKV = tuple[torch.Tensor, torch.Tensor]
 
 
+def default_device() -> str:
+    """Pick the best available compute device: CUDA, Apple Silicon MPS, or CPU."""
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
 @dataclass
 class GPT2Config:
     vocab_size: int = 50257
@@ -175,7 +184,8 @@ class GlassGPT2(nn.Module):
         return sum(p.numel() for p in self.parameters())
 
     @classmethod
-    def from_pretrained(cls, model_dir: str | Path, device: str = "cpu") -> "GlassGPT2":
+    def from_pretrained(cls, model_dir: str | Path, device: str | None = None) -> "GlassGPT2":
+        device = device or default_device()
         model_dir = Path(model_dir)
         config = GPT2Config.from_json(model_dir / "config.json")
         model = cls(config)

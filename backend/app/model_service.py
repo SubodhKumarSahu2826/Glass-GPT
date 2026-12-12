@@ -11,7 +11,7 @@ from collections.abc import Iterator
 import torch
 from transformers import GPT2TokenizerFast
 
-from glass_gpt import GlassGPT2
+from glass_gpt import GlassGPT2, default_device
 from glass_gpt.download import get_model_dir
 from glass_gpt.explain import explain
 
@@ -34,7 +34,7 @@ class ModelService:
     def __init__(self) -> None:
         self.model: GlassGPT2 | None = None
         self.tokenizer: GPT2TokenizerFast | None = None
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.device = default_device()
         self.load_seconds = 0.0
         self._lock = threading.Lock()
 
