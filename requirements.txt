@@ -1,2 +1,5 @@
--r backend/requirements.txt
-gradio
+safetensors>=0.4
+huggingface_hub>=0.20
+transformers>=4.40
+fastapi>=0.110
+uvicorn>=0.27

@@ -7,6 +7,7 @@ from pathlib import Path
 
 os.environ.setdefault("GLASS_HOST", "0.0.0.0")
 os.environ.setdefault("GLASS_PORT", "7860")
+os.environ.setdefault("GLASS_DEVICE", "cpu")
 
 BACKEND = Path(__file__).resolve().parent / "backend"
 sys.path.insert(0, str(BACKEND))

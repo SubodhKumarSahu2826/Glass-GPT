@@ -1,6 +1,7 @@
 """Glass-GPT: a from-scratch GPT-2 implementation with KV caching and introspection."""
 
 import json
+import os
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,7 +15,9 @@ PastKV = tuple[torch.Tensor, torch.Tensor]
 
 
 def default_device() -> str:
-    """Pick the best available compute device: CUDA, Apple Silicon MPS, or CPU."""
+    """Pick the best available compute device (or honor GLASS_DEVICE)."""
+    if forced := os.environ.get("GLASS_DEVICE"):
+        return forced
     if torch.cuda.is_available():
         return "cuda"
     if torch.backends.mps.is_available():
